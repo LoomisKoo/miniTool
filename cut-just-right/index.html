@@ -1,280 +1,72 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-xhs-shell="old" data-xhs-title="" data-xhs-id="cut-just-right"
-  data-xhs-howto="选食物，一刀切到刚好。
-切太过或不及会晃秤。"
-  data-xhs-share-friend="btnShareFriendAct"
-  data-xhs-share-note="btnShareNote"
-  data-xhs-share-comment="btnShareComment"
-  data-xhs-share-save="btnSavePoster"
-  data-xhs-share-prep="xhsPrepShare"
-  data-xhs-music-get="xhsGetMusic"
-  data-xhs-music-set="xhsSetMusic"
-  data-xhs-sound-get="xhsGetSound"
-  data-xhs-sound-set="xhsSetSound"
-  data-xhs-reward-fn="xhsOpenReward" data-xhs-reward-l1="play">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="theme-color" content="#fdf1e2" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1a1410" />
 <title>端水大师</title>
-<!-- platform:xiaohongshu desc:奇形食物切8等份，比谁最公平 -->
 <link rel="icon" href="./assets/icon.svg" />
-<link rel="stylesheet" href="./style.css" />
-<link rel="stylesheet" href="./xhs-skins.css" />
-  <link rel="stylesheet" href="./xhs-chrome.css" />
-  <link rel="stylesheet" href="./xhs-app-surface.css" />
 <style>
-html.platform-web #xhsChrome,
-html.platform-web #xhsSettingsSheet,
-html.platform-web #xhsShareDialog{display:none!important}
-html.platform-web body.has-xhs-chrome{padding-top:0!important}
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #1a1410;
+    overflow: hidden;
+  }
+  body {
+    display: grid;
+    place-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  }
+  .phone {
+    position: relative;
+    width: min(390px, 100vw, calc((100vh - 32px) * 390 / 844));
+    height: min(844px, calc(100vh - 32px), calc(100vw * 844 / 390));
+    border-radius: 36px;
+    overflow: hidden;
+    background: #fdf1e2;
+    box-shadow:
+      0 24px 64px rgba(0,0,0,.45),
+      inset 0 0 0 10px #151518,
+      inset 0 0 0 11px rgba(255,255,255,.08);
+  }
+  .phone iframe {
+    position: absolute;
+    inset: 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+    border: 0;
+    border-radius: 26px;
+    background: #fdf1e2;
+  }
+  @media (max-width: 520px), (max-height: 560px) and (orientation: portrait) {
+    .phone {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .phone iframe {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+  }
 </style>
 </head>
-<body data-skin="sticker" style="--xhs-chrome-icon-bg:linear-gradient(180deg, #fff8ef, #ffe4ec);--xhs-chrome-btn-bg:linear-gradient(180deg, #fff8ef, #ffe4ec);--xhs-chrome-icon-border:1.5px solid #e2557a;--xhs-chrome-btn-border:1.5px solid #e2557a;--xhs-chrome-icon-shadow:0 2px 0 #c24466;--xhs-chrome-btn-shadow:0 2px 0 #c24466;--xhs-chrome-btn-fg:#5b3a2e;--xhs-chrome-btn-blur:none;--xhs-mat-panel-bg:#fff8ef;--xhs-mat-group-bg:#f5eee5;--xhs-mat-item-bg:#fff8ef;--xhs-mat-ink:#5b3a2e;--xhs-mat-ink-soft:#947f77;--xhs-mat-chip-bg:#f9dae2;--xhs-mat-chip-fg:#a33d58;--xhs-mat-chip-border:0;--xhs-mat-mask:rgba(40,24,16,.38);--xhs-skin-accent:#e2557a">
-<div class="bg-deco" aria-hidden="true">
-  <div class="tape tape-a"></div>
-  <div class="tape tape-b"></div>
-  <svg class="doodle d-star" viewBox="0 0 40 40"><path d="M20 3l4.6 10.6L36 15l-8.6 7.6L30 34l-10-6-10 6 2.6-11.4L4 15l11.4-1.4z" fill="#ffd95e" stroke="#5b3a2e" stroke-width="2.4" stroke-linejoin="round"/></svg>
-  <svg class="doodle d-fork" viewBox="0 0 30 90"><path d="M7 4v22c0 5 3 8 6 9v50a2.5 2.5 0 005 0V35c3-1 6-4 6-9V4" fill="none" stroke="#5b3a2e" stroke-width="3" stroke-linecap="round"/><path d="M13 4v18M18 4v18" stroke="#5b3a2e" stroke-width="3" stroke-linecap="round"/></svg>
-  <svg class="doodle d-heart" viewBox="0 0 40 36"><path d="M20 33S3 22 3 11.5A8.5 8.5 0 0120 8a8.5 8.5 0 0117 3.5C37 22 20 33 20 33z" fill="#ff8fa8" stroke="#5b3a2e" stroke-width="2.4" stroke-linejoin="round"/></svg>
-</div>
-
-<canvas id="cv"></canvas>
-
-<div class="icon-btn mute-fixed" id="muteBtn" aria-label="静音">
-  <svg class="ico-spk" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 9v6h3.2L12 19.2V4.8L7.2 9H4zm11.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z"/><path fill="currentColor" d="M13 3.1v2.1c2.9.9 5 3.6 5 6.8s-2.1 5.9-5 6.8v2.1c4-.9 7-4.5 7-8.9s-3-8-7-8.9z"/></svg>
-  <svg class="ico-mute" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 9v6h3.2L12 19.2V4.8L7.2 9H4zm11.5 3c0-.5-.1-1-.3-1.4l1.5-1.5c.5.9.8 1.9.8 2.9 0 1.8-1 3.3-2.5 4v-2.1c.6-.5 1-1.2 1-2z"/><path fill="currentColor" d="M19.1 4.1 4.1 19.1l1.4 1.4 15-15-1.4-1.4z"/></svg>
-</div>
-
-<!-- 游戏 HUD -->
-<div id="hud" class="hidden">
-  <div class="hud-top">
-    <div class="back-btn" id="backBtn">‹ 换一样</div>
-    <div class="washi washi-pink" id="foodTape">草莓奶油蛋糕</div>
+<body>
+  <div class="phone">
+    <iframe id="game" title="端水大师" allow="autoplay; fullscreen" src="./play.html?platform=web"></iframe>
   </div>
-  <div class="hud-stats">
-    <div class="stat-card">
-      <div class="stat-label">块数</div>
-      <div class="stat-num"><span id="pieceNum">1</span><small>/8</small></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">剩余刀数</div>
-      <div class="knives" id="knives"></div>
-    </div>
-  </div>
-  <div class="hud-bottom">
-    <div class="hint" id="hint">划一刀切下去，切出 8 块一样大的</div>
-    <div class="btn-row">
-      <div class="btn sticker ghost" id="resetBtn">重切</div>
-      <div class="btn sticker primary disabled" id="doneBtn">完成 · 称重</div>
-    </div>
-  </div>
-</div>
-
-<!-- 开始 -->
-<div class="overlay show" id="startOv">
-  <div class="start-top">
-    <div class="title-stack">
-      <div class="title-chip">切 8 等份手感挑战</div>
-      <h1 class="brand"><span>端</span><span>水</span><span>大</span><span>师</span></h1>
-      <p class="sub">切成 <b>8</b> 块一样大 · 配料也要分得公平</p>
-    </div>
-  </div>
-  <div class="start-bottom">
-    <div class="picker" id="picker"></div>
-    <div class="best-pill" id="bestPill">还没切过，来第一刀</div>
-    <div class="start-actions">
-      <div class="btn sticker ghost big rank-entry" id="rankBtn" aria-label="端水榜" title="端水榜">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M7 4h2v16H7V4zm4 4h2v12h-2V8zm4-3h2v15h-2V5zM4 18h16v2H4v-2z"/></svg>
-        <span>端水榜</span>
-      </div>
-      <div class="btn sticker primary big" id="startBtn">开 切</div>
-    </div>
-  </div>
-</div>
-
-<!-- 称重提示 -->
-<div class="weigh-cap hidden" id="weighCap"><div class="washi washi-yellow">称重中…</div></div>
-
-<!-- 结果 -->
-<div class="overlay result" id="resultOv">
-  <div class="card-wrap" id="cardWrap">
-    <canvas id="cardCv"></canvas>
-    <div class="record-badge hidden" id="recordBadge">新纪录!</div>
-  </div>
-  <div class="result-btns">
-  <div class="btn-row share-row">
-    <div class="btn sticker primary" id="commentShareBtn">晒到评论区</div>
-
-    <div class="btn sticker share" id="shareBtn">发笔记</div>
-    <div class="btn sticker ghost" id="saveBtn">保存图片</div>
-  </div>
-  <div class="btn-row action-row">
-    <div class="btn sticker ghost" id="menuBtn">换一样切</div>
-    <div class="btn sticker primary" id="againBtn">再切一次</div>
-  </div>
-  </div>
-</div>
-
-<!-- 贴纸弹窗 -->
-<div class="overlay modal" id="modalOv">
-  <div class="modal-card">
-    <div class="modal-tape"></div>
-    <div class="modal-title" id="modalTitle"></div>
-    <div class="modal-body" id="modalBody"></div>
-    <div class="btn-row">
-      <div class="btn sticker ghost small" id="modalCancel">继续切</div>
-      <div class="btn sticker primary small" id="modalOk">就这样称</div>
-    </div>
-  </div>
-</div>
-
-<!-- 排行榜（全屏页） -->
-<div class="overlay board" id="boardOv" aria-hidden="true">
-  <div class="board-page">
-    <header class="board-head">
-      <div class="icon-btn" id="boardClose" aria-label="返回">‹</div>
-      <div class="board-title">端水排行榜</div>
-      <div class="btn sticker share board-share-btn" id="boardShareBtn" aria-label="晒排名">晒排名</div>
-    </header>
-    <p class="board-tip" id="boardTip">最高公平度 · 使用小红书昵称</p>
-    <div class="board-periods" id="boardPeriods" role="tablist" aria-label="榜单周期">
-      <button type="button" class="board-period" role="tab" data-period="day">日榜</button>
-      <button type="button" class="board-period" role="tab" data-period="week">周榜</button>
-      <button type="button" class="board-period is-on" role="tab" data-period="all" aria-selected="true">总榜</button>
-    </div>
-    <div class="my-rank-bar" id="myRankBar">切一刀再来看排名</div>
-    <ol class="board-list" id="boardList"></ol>
-  </div>
-</div>
-
-<!-- 榜页分享 Dialog：海报尽量大，内边距收紧 -->
-<div class="overlay modal rank-share" id="rankShareOv" aria-hidden="true">
-  <div class="modal-card rank-share-card">
-    <div class="modal-title" id="rankShareTitle">这排名不晒太可惜了</div>
-    <div class="rank-share-preview">
-      <img id="rankShareImg" alt="端水榜战报海报" />
-    </div>
-    <p class="rank-share-caption hidden" id="rankShareCaption"></p>
-    <div class="rank-share-actions">
-      <div class="btn sticker primary" id="rankShareComment">晒到评论区</div>
-      <div class="rank-share-row">
-        <div class="btn sticker share" id="rankShareNote">发笔记</div>
-        <div class="btn sticker ghost" id="rankShareSave">存图</div>
-      </div>
-      <div class="btn sticker ghost" id="rankShareClose">关闭</div>
-    </div>
-  </div>
-</div>
-
-<div class="settings-sheet" id="settingsSheet" hidden>
-  <button type="button" class="settings-mask" id="settingsMask" aria-label="关闭"></button>
-  <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="settings-head">
-      <strong id="settingsTitle">设置</strong>
-      <button type="button" class="settings-close" id="settingsClose" aria-label="关闭">×</button>
-    </div>
-    <button type="button" class="settings-row" id="btnHowToPlay">玩法说明<span class="settings-row-chev">›</span></button>
-    <label class="settings-toggle">
-      <span>背景音乐</span>
-      <button type="button" class="switch on" id="swMusic" aria-pressed="true" aria-label="音乐开关"></button>
-    </label>
-    <label class="settings-toggle">
-      <span>音效</span>
-      <button type="button" class="switch on" id="swSfx" aria-pressed="true" aria-label="音效开关"></button>
-    </label>
-    <p class="settings-tip">音效为本地合成，无外链资源</p>
-  </div>
-</div>
-
-<div class="overlay modal howto" id="howToOv" aria-hidden="true">
-  <button type="button" class="howto-mask" id="howToMask" aria-label="关闭"></button>
-  <div class="modal-card howto-card">
-    <div class="modal-title">玩法说明</div>
-    <div class="modal-body howto-body">
-      选一样食物，在画面上划一刀切开；最多切 6 刀，要凑满 8 块且每块尽量一样大，配料也要分得公平。<br><br>
-      切完点「完成 · 称重」，公平度越高越好；部分食物需累计进度解锁。排行榜按最高公平度比拼，进榜后可「晒排名」。
-    </div>
-    <div class="btn-row">
-      <div class="btn sticker primary small" id="howToOk">知道了</div>
-    </div>
-    <div class="btn sticker ghost small" id="howToClose" style="margin-top:10px">关闭</div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<!-- 排行榜跃迁提示（§6.5） -->
-<div class="rank-up-banner" id="rankUpBanner" role="status" aria-live="polite" aria-hidden="true">
-  <div class="rank-up-tag">端水榜上升</div>
-  <div class="rank-up-name" id="rankUpName">当前第 — 名</div>
-</div>
-
-<div hidden aria-hidden="true">
-  <button type="button" id="xhsActFriend"></button>
-  <button type="button" id="xhsActNote"></button>
-  <button type="button" id="xhsActComment"></button>
-  <button type="button" id="xhsActSave"></button>
-</div>
-
-  <!-- 公共设置 / 玩法 / 分享（§4.8 居中 Dialog） -->
-  <div id="xhsSettingsSheet" class="xhs-app-dialog" hidden>
-    <button type="button" class="xhs-app-mask" id="xhsSettingsMask" aria-label="关闭"></button>
-    <div class="xhs-app-panel" role="dialog" aria-modal="true" aria-labelledby="xhsSettingsTitle">
-      <div class="xhs-app-head">
-        <strong id="xhsSettingsTitle">设置</strong>
-        <button type="button" class="xhs-dlg-close" id="xhsSettingsClose" aria-label="关闭">×</button>
-      </div>
-      <div class="xhs-howto-block">
-        <div class="xhs-howto-label">玩法</div>
-        <div id="xhsHowToBody"></div>
-      </div>
-      <div class="xhs-app-group">
-        <label class="xhs-app-toggle" id="xhsMusicRow"><span>音乐</span><input type="checkbox" id="xhsChkMusic" /></label>
-        <label class="xhs-app-toggle" id="xhsSoundRow"><span>音效</span><input type="checkbox" id="xhsChkSound" /></label>
-      </div>
-      <p class="xhs-app-credit" id="xhsSettingsCredit" hidden></p>
-    </div>
-  </div>
-  
-  <div id="xhsShareDialog" class="xhs-app-dialog xhs-app-share" hidden>
-    <button type="button" class="xhs-app-mask" id="xhsShareMask" aria-label="关闭"></button>
-    <div class="xhs-app-panel" role="dialog" aria-modal="true">
-      <div class="xhs-share-head">
-        <strong class="xhs-share-title" id="xhsShareTitle">分享</strong>
-        <button type="button" class="xhs-dlg-close" id="xhsShareCancel" aria-label="关闭">×</button>
-      </div>
-      <div class="xhs-share-poster">
-        <img id="xhsSharePosterImg" alt="分享海报" hidden />
-        <span class="xhs-share-poster-ph" id="xhsSharePosterPh">完成玩法后可分享</span>
-      </div>
-      <p class="xhs-share-caption" id="xhsShareLead">好看就发出去吧</p>
-      <button type="button" class="xhs-share-main" id="xhsShareFriend">发送给朋友</button>
-      <div class="xhs-share-sec">
-        <button type="button" class="xhs-share-chip" id="xhsShareNote">分享笔记</button>
-        <button type="button" class="xhs-share-chip" id="xhsShareComment">分享评论</button>
-        <button type="button" class="xhs-share-chip" id="xhsShareSave">保存图片</button>
-        <button type="button" class="xhs-share-chip" id="xhsShareReward">赞赏</button>
-      </div>
-    </div>
-  </div>
-  <div hidden aria-hidden="true">
-    <button type="button" id="btnShareFriendAct"></button>
-    <button type="button" id="btnShareNote"></button>
-    <button type="button" id="btnShareComment"></button>
-    <button type="button" id="btnSavePoster"></button>
-  </div>
-
-<script src="./capability.js"></script>
-<script src="./xhs-progress-gate.js"></script>
-  <script src="./xhs-engage-gate.js"></script>
-  <script src="./xhs-engage-comments.js"></script>
-<script src="./xhs-chrome.js"></script>
-<script src="./app.js?v=20261214fix1"></script>
-<script src="./xhs-reward-session.js"></script>
-<script src="./xhs-app-bind.js"></script>
-
-<script src="../web-bridge.js"></script>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.get("platform") !== "web") {
+        q.set("platform", "web");
+        history.replaceState(null, "", location.pathname + "?" + q.toString());
+      }
+    })();
+  </script>
 </body>
 </html>
