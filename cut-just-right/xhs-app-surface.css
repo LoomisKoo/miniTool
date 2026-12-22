@@ -1,0 +1,760 @@
+/* xhs-app-surface.css — 设置 / 玩法 / 分享 Dialog 骨架
+ *
+ * 材质：配合 xhs-skins.css，body[data-skin=flat|paper|sticker|glass|lacquer]
+ * 组件优先读 --xhs-mat-*；旧 --xhs-surf-* 仍兼容。
+ */
+:root {
+  --xhs-surf-bg: #f2f2f7;
+  --xhs-surf-glass: rgba(255, 255, 255, 0.82);
+  --xhs-surf-group: rgba(255, 255, 255, 0.72);
+  --xhs-surf-ink: #000000;
+  --xhs-surf-ink-soft: rgba(60, 60, 67, 0.6);
+  --xhs-surf-muted: rgba(60, 60, 67, 0.7);
+  --xhs-surf-sep: rgba(60, 60, 67, 0.29);
+  --xhs-surf-hairline: rgba(60, 60, 67, 0.18);
+  --xhs-surf-mask: rgba(0, 0, 0, 0.48);
+  --xhs-surf-primary: #007aff;
+  --xhs-surf-primary-ink: #ffffff;
+  --xhs-surf-switch-off: #e9e9eb;
+  --xhs-surf-switch-on: #34c759;
+  --xhs-surf-knob: #ffffff;
+  --xhs-surf-radius: 14px;
+  --xhs-surf-radius-group: 12px;
+  --xhs-surf-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --xhs-surf-dur: 0.38s;
+  --xhs-surf-dur-fast: 0.28s;
+}
+
+/* 关闭态用 hidden；动画期间不要 display:none */
+.xhs-app-sheet[hidden],
+.xhs-app-dialog[hidden] {
+  display: none !important;
+}
+
+.xhs-app-sheet,
+.xhs-app-dialog {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+.xhs-app-sheet.xhs-open,
+.xhs-app-dialog.xhs-open {
+  pointer-events: auto;
+}
+
+.xhs-app-mask {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--xhs-surf-mask);
+  opacity: 0;
+  transition: opacity var(--xhs-surf-dur-fast) ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
+}
+
+/* 仅打开态可点蒙层；关闭动画期间不要拦底层按钮 */
+.xhs-app-sheet.xhs-open .xhs-app-mask,
+.xhs-app-dialog.xhs-open .xhs-app-mask {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* —— 居中设置卡（材质走 --xhs-mat-* / data-skin） —— */
+.xhs-app-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 340px);
+  max-height: min(78vh, 640px);
+  overflow: auto;
+  margin: 0 auto;
+  padding: 10px 14px 14px;
+  border-radius: var(--xhs-mat-panel-radius, 20px);
+  background: var(--xhs-mat-panel-bg, var(--xhs-surf-glass, rgba(255, 255, 255, 0.82)));
+  color: var(--xhs-mat-ink, var(--xhs-surf-ink));
+  border: var(--xhs-mat-panel-border, 0.5px solid rgba(255, 255, 255, 0.55));
+  box-shadow: var(--xhs-mat-panel-shadow, 0 18px 48px rgba(0, 0, 0, 0.2));
+  -webkit-backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.35));
+  backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.35));
+  transform: scale(1.08);
+  opacity: 0;
+  transition:
+    transform var(--xhs-surf-dur-fast) var(--xhs-surf-ease),
+    opacity var(--xhs-surf-dur-fast) ease;
+  -webkit-overflow-scrolling: touch;
+  will-change: transform, opacity;
+}
+
+.xhs-app-sheet.xhs-open .xhs-app-panel {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.xhs-app-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 44px;
+  margin: 2px 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--xhs-surf-ink);
+}
+
+.xhs-app-head strong {
+  font-weight: 600;
+}
+
+/* 各弹窗统一关闭：右上角圆底 × */
+.xhs-dlg-close {
+  appearance: none;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--xhs-mat-close-fg, var(--xhs-dlg-close-ink, var(--xhs-surf-ink-soft, rgba(60, 60, 67, 0.6))));
+  background: var(--xhs-mat-close-bg, var(--xhs-dlg-close-bg, rgba(0, 0, 0, 0.06)));
+  border: var(--xhs-mat-close-border, 0 solid transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.12s ease, background 0.12s ease;
+}
+
+.xhs-dlg-close:active {
+  transform: translateY(-50%) scale(0.92);
+  filter: brightness(0.92);
+  background: var(--xhs-dlg-close-bg-active, var(--xhs-mat-close-bg, rgba(0, 0, 0, 0.1)));
+}
+
+/* 兼容旧选择器 */
+.xhs-app-head button,
+.xhs-share-x,
+.xhs-more-close {
+  appearance: none;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--xhs-mat-close-fg, var(--xhs-dlg-close-ink, var(--xhs-surf-ink-soft, rgba(60, 60, 67, 0.6))));
+  background: var(--xhs-mat-close-bg, var(--xhs-dlg-close-bg, rgba(0, 0, 0, 0.06)));
+  border: var(--xhs-mat-close-border, 0 solid transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.12s ease, background 0.12s ease;
+}
+
+.xhs-app-head button:active,
+.xhs-share-x:active,
+.xhs-more-close:active {
+  transform: translateY(-50%) scale(0.92);
+  filter: brightness(0.92);
+}
+
+/* 无 group 包裹时的旧 DOM 兼容：单行也铺成白卡片 */
+.xhs-app-panel > .xhs-app-row,
+.xhs-app-panel > .xhs-app-toggle {
+  background: var(--xhs-surf-group);
+  border-radius: var(--xhs-surf-radius-group);
+  margin: 0 0 10px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* 分组列表（材质走 skin） */
+.xhs-app-group {
+  background: var(--xhs-mat-group-bg, var(--xhs-surf-group, rgba(255, 255, 255, 0.62)));
+  border-radius: var(--xhs-mat-group-radius, var(--xhs-surf-radius-group));
+  border: var(--xhs-mat-group-border, 0 solid transparent);
+  overflow: hidden;
+  margin: 0 0 14px;
+  box-shadow: var(--xhs-mat-group-shadow, inset 0 0 0 0.5px rgba(255, 255, 255, 0.4));
+}
+
+.xhs-app-group .xhs-app-row,
+.xhs-app-group .xhs-app-toggle {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.xhs-app-group > * + * {
+  position: relative;
+}
+
+.xhs-app-group > * + *::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--xhs-surf-sep);
+  transform: scaleY(0.5);
+  transform-origin: top;
+  pointer-events: none;
+}
+
+.xhs-app-row,
+.xhs-app-primary,
+.xhs-app-ghost,
+.xhs-app-alert-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  min-height: 44px;
+  border-radius: 0;
+  border: 0;
+  font-size: 17px;
+  font-weight: 400;
+  text-align: center;
+  cursor: pointer;
+  color: var(--xhs-surf-ink);
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, opacity 0.12s ease;
+}
+
+.xhs-app-row {
+  justify-content: space-between;
+  text-align: left;
+  font-weight: 400;
+}
+
+.xhs-app-row:active,
+.xhs-app-toggle:active {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* 玩法导航行 › */
+.xhs-app-row--nav::after,
+#xhsBtnHowTo::after {
+  content: "›";
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--xhs-surf-ink-soft);
+  margin-left: 8px;
+  line-height: 1;
+}
+
+.xhs-app-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 16px;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--xhs-surf-ink);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.xhs-app-toggle[hidden] {
+  display: none !important;
+}
+
+.xhs-app-toggle > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* iOS 开关 */
+.xhs-app-toggle input[type="checkbox"],
+.xhs-app-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--xhs-surf-switch-off);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.22s ease;
+}
+
+.xhs-app-toggle input[type="checkbox"]::after,
+.xhs-app-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--xhs-surf-knob);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 1px 1px rgba(0, 0, 0, 0.08);
+  transition: transform 0.22s var(--xhs-surf-ease);
+}
+
+.xhs-app-toggle input[type="checkbox"]:checked,
+.xhs-app-switch.on,
+.xhs-app-switch[aria-pressed="true"] {
+  background: var(--xhs-surf-switch-on);
+}
+
+.xhs-app-toggle input[type="checkbox"]:checked::after,
+.xhs-app-switch.on::after,
+.xhs-app-switch[aria-pressed="true"]::after {
+  transform: translateX(20px);
+}
+
+.xhs-app-credit {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--xhs-surf-ink-soft);
+  text-align: left;
+}
+
+.xhs-app-credit[hidden] {
+  display: none !important;
+}
+
+/* —— 居中 Dialog（玩法略宽、分点居左） —— */
+.xhs-app-dialog {
+  align-items: center;
+  padding: 24px 20px;
+}
+
+.xhs-app-panel--dialog,
+.xhs-app-dialog .xhs-app-panel {
+  width: min(86vw, 320px);
+  max-width: 320px;
+  margin: 0;
+  padding: 10px 14px 14px;
+  border-radius: var(--xhs-mat-panel-radius, 16px);
+  background: var(--xhs-mat-panel-bg, var(--xhs-surf-glass, rgba(255, 255, 255, 0.78)));
+  border: var(--xhs-mat-panel-border, 0.5px solid rgba(255, 255, 255, 0.55));
+  box-shadow: var(--xhs-mat-panel-shadow, 0 12px 40px rgba(0, 0, 0, 0.18));
+  -webkit-backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.4));
+  backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.4));
+  transform: scale(1.12);
+  opacity: 0;
+  overflow: hidden;
+  max-height: none;
+  transition:
+    transform var(--xhs-surf-dur-fast) var(--xhs-surf-ease),
+    opacity var(--xhs-surf-dur-fast) ease;
+  will-change: transform, opacity;
+}
+
+.xhs-app-dialog.xhs-open .xhs-app-panel--dialog,
+.xhs-app-dialog.xhs-open .xhs-app-panel {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.xhs-app-dialog .xhs-app-panel > strong,
+.xhs-app-dialog .xhs-app-head > strong,
+.xhs-app-alert-title {
+  display: block;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--xhs-surf-ink);
+  letter-spacing: -0.02em;
+}
+
+.xhs-app-dialog .xhs-app-head {
+  margin: 2px 0 8px;
+  min-height: 32px;
+}
+
+#xhsShareLead,
+.xhs-app-alert-body {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--xhs-surf-muted);
+  margin: 0;
+  padding: 0 16px 16px;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+/* 玩法内嵌设置 Dialog（不再二级页） */
+.xhs-howto-block {
+  margin: 0 0 10px;
+  padding: 10px 10px 8px;
+  border-radius: var(--xhs-mat-group-radius, var(--xhs-surf-radius-group, 12px));
+  background: var(--xhs-mat-group-bg, var(--xhs-surf-group, rgba(255, 255, 255, 0.62)));
+  border: var(--xhs-mat-group-border, 0 solid transparent);
+  box-shadow: var(--xhs-mat-group-shadow, inset 0 0 0 0.5px rgba(255, 255, 255, 0.4));
+}
+
+.xhs-howto-label {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--xhs-surf-ink-soft);
+  letter-spacing: 0.02em;
+}
+
+/* 玩法正文：干净分点，不要嵌套灰卡 / 蓝圆标 */
+#xhsHowToBody {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--xhs-surf-ink);
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* 仅在无 .xhs-howto-block 包裹时留边；块内已有 padding，禁止再叠左右 margin */
+.xhs-app-dialog #xhsHowToBody {
+  margin: 2px 12px 12px;
+}
+.xhs-howto-block #xhsHowToBody,
+.xhs-app-dialog .xhs-howto-block #xhsHowToBody {
+  margin: 0;
+}
+
+#xhsHowToBody.xhs-howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  white-space: normal;
+}
+
+.xhs-howto-block #xhsHowToBody.xhs-howto-steps {
+  gap: 4px;
+}
+
+.xhs-howto-step {
+  display: grid;
+  grid-template-columns: 1.1em 1fr;
+  column-gap: 6px;
+  align-items: start;
+  text-align: left;
+}
+
+.xhs-howto-num {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  letter-spacing: 0;
+  color: var(--xhs-surf-ink-soft);
+  background: transparent;
+}
+
+.xhs-howto-num::after {
+  content: ".";
+}
+
+.xhs-howto-text {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--xhs-surf-ink);
+  text-align: left;
+}
+
+.xhs-app-dialog .xhs-app-primary,
+.xhs-app-dialog .xhs-app-row,
+.xhs-app-dialog .xhs-app-ghost,
+.xhs-app-alert-btn {
+  position: relative;
+  min-height: 44px;
+  margin: 0;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--xhs-surf-primary);
+  background: transparent;
+  box-shadow: none;
+  justify-content: center;
+  text-align: center;
+}
+
+.xhs-app-dialog .xhs-app-primary::before,
+.xhs-app-dialog .xhs-app-row::before,
+.xhs-app-dialog .xhs-app-ghost::before,
+.xhs-app-alert-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--xhs-surf-sep);
+  transform: scaleY(0.5);
+  transform-origin: top;
+}
+
+.xhs-app-dialog .xhs-app-primary:active,
+.xhs-app-dialog .xhs-app-row:active,
+.xhs-app-dialog .xhs-app-ghost:active,
+.xhs-app-alert-btn:active {
+  background: rgba(0, 0, 0, 0.06);
+  filter: none;
+  transform: none;
+}
+
+/* 玩法「知道了」：跟材质主钮，不要 iOS 细线文字钮 */
+#xhsHowToOk.xhs-app-primary {
+  margin: 0 14px 14px;
+  width: calc(100% - 28px);
+  border-radius: var(--xhs-mat-btn-radius, 12px);
+  border: var(--xhs-mat-btn-border, 0 solid transparent);
+  background: var(--xhs-mat-btn-bg, var(--xhs-surf-primary));
+  color: var(--xhs-mat-btn-fg, var(--xhs-surf-primary-ink, #fff));
+  box-shadow: var(--xhs-mat-btn-shadow, none);
+  font-size: 15px;
+  font-weight: 700;
+}
+#xhsHowToOk.xhs-app-primary::before {
+  content: none;
+}
+#xhsHowToOk.xhs-app-primary:active {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+  background: var(--xhs-mat-btn-bg, var(--xhs-surf-primary));
+  box-shadow: var(--xhs-mat-btn-shadow-active, var(--xhs-mat-btn-shadow, none));
+}
+
+.xhs-app-dialog .xhs-app-row::after,
+.xhs-app-dialog #xhsBtnHowTo::after {
+  content: none;
+}
+
+.xhs-app-dialog .xhs-app-ghost {
+  font-weight: 400;
+  color: var(--xhs-surf-primary);
+}
+
+.xhs-app-dialog .xhs-app-row {
+  font-weight: 400;
+  color: var(--xhs-surf-primary);
+}
+
+/* —— 分享 Dialog（居中卡：海报为主，出口精简） —— */
+.xhs-app-dialog.xhs-app-share {
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.xhs-app-dialog.xhs-app-share .xhs-app-panel {
+  width: min(100%, 320px);
+  max-height: min(86vh, 720px);
+  margin: 0 auto;
+  padding: 10px 12px 12px;
+  border-radius: var(--xhs-mat-panel-radius, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  background: var(--xhs-mat-panel-bg, var(--xhs-surf-glass, rgba(255, 255, 255, 0.82)));
+  -webkit-backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.35));
+  backdrop-filter: var(--xhs-mat-panel-blur, blur(28px) saturate(1.35));
+  border: var(--xhs-mat-panel-border, 0.5px solid rgba(255, 255, 255, 0.55));
+  box-shadow: var(--xhs-mat-panel-shadow, 0 18px 48px rgba(0, 0, 0, 0.22));
+}
+
+.xhs-share-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+}
+
+.xhs-share-title {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--xhs-surf-ink);
+  letter-spacing: 0.02em;
+}
+
+.xhs-share-poster {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 46vh;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--xhs-surf-group, rgba(0, 0, 0, 0.06));
+  border: 0.5px solid var(--xhs-surf-hairline, rgba(255, 255, 255, 0.4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.xhs-share-poster img,
+.xhs-share-poster canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.xhs-share-poster-ph {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--xhs-surf-ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.xhs-share-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--xhs-surf-ink-soft);
+  padding: 0 2px;
+}
+
+.xhs-share-main {
+  appearance: none;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: var(--xhs-mat-btn-border, 0 solid transparent);
+  border-radius: var(--xhs-mat-btn-radius, 12px);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--xhs-mat-btn-fg, var(--xhs-surf-primary-ink, #fff));
+  background: var(--xhs-mat-btn-bg, var(--xhs-surf-primary, #007aff));
+  box-shadow: var(--xhs-mat-btn-shadow, none);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.xhs-share-main:active {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+  box-shadow: var(--xhs-mat-btn-shadow-active, var(--xhs-mat-btn-shadow, none));
+}
+
+/* §3.3.3：次出口横排 chip，紧凑一排 */
+.xhs-share-sec {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.xhs-share-sec > .xhs-share-chip {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.xhs-share-chip {
+  appearance: none;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 4px;
+  border: var(--xhs-mat-chip-border, 0.5px solid rgba(0, 0, 0, 0.08));
+  border-radius: var(--xhs-mat-chip-radius, 10px);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--xhs-mat-chip-fg, var(--xhs-surf-ink));
+  background: var(--xhs-mat-chip-bg, var(--xhs-surf-group, rgba(0, 0, 0, 0.05)));
+  box-shadow: var(--xhs-mat-chip-shadow, none);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.xhs-share-chip:active {
+  transform: scale(0.97);
+  filter: brightness(0.94);
+}
+
+.xhs-share-chip[hidden] {
+  display: none !important;
+}
+
+
+/* 旧 actionsheet 类名 → 走同一居中壳 */
+.xhs-app-dialog.xhs-app-actionsheet {
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xhs-app-mask,
+  .xhs-app-panel,
+  .xhs-app-panel--dialog,
+  .xhs-app-dialog .xhs-app-panel,
+  .xhs-app-toggle input[type="checkbox"],
+  .xhs-app-toggle input[type="checkbox"]::after,
+  .xhs-app-switch,
+  .xhs-app-switch::after {
+    transition-duration: 0.01ms !important;
+  }
+}

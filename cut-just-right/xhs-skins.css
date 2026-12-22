@@ -1,0 +1,310 @@
+/*!
+ * xhs-skins.css — 材质方言皮肤包（§4.10）
+ *
+ * 用法：<body data-skin="glass|flat|paper|sticker|lacquer">
+ * 可选再改 --xhs-skin-accent / --xhs-skin-accent-ink（1～2 色微调）
+ *
+ * 真源说明：docs/skin-packs.md
+ * 组件只读 --xhs-mat-*；不要为单工具复制 Dialog 布局。
+ */
+
+:root,
+body[data-skin="glass"] {
+  --xhs-skin-accent: #007aff;
+  --xhs-skin-accent-ink: #ffffff;
+
+  --xhs-mat-ink: #1c1c1e;
+  --xhs-mat-ink-soft: rgba(60, 60, 67, 0.62);
+  --xhs-mat-sep: rgba(60, 60, 67, 0.18);
+  --xhs-mat-mask: rgba(0, 0, 0, 0.42);
+
+  --xhs-mat-panel-bg: rgba(255, 255, 255, 0.82);
+  --xhs-mat-panel-border: 0.5px solid rgba(255, 255, 255, 0.55);
+  --xhs-mat-panel-shadow: 0 18px 48px rgba(0, 0, 0, 0.2);
+  --xhs-mat-panel-blur: blur(28px) saturate(1.35);
+  --xhs-mat-panel-radius: 20px;
+
+  --xhs-mat-group-bg: rgba(255, 255, 255, 0.55);
+  --xhs-mat-group-border: 0.5px solid rgba(255, 255, 255, 0.4);
+  --xhs-mat-group-shadow: none;
+  --xhs-mat-group-radius: 12px;
+
+  --xhs-mat-btn-bg: var(--xhs-skin-accent);
+  --xhs-mat-btn-fg: var(--xhs-skin-accent-ink);
+  --xhs-mat-btn-border: 0 solid transparent;
+  --xhs-mat-btn-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --xhs-mat-btn-shadow-active: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --xhs-mat-btn-radius: 12px;
+
+  --xhs-mat-chip-bg: rgba(0, 0, 0, 0.05);
+  --xhs-mat-chip-fg: var(--xhs-mat-ink);
+  --xhs-mat-chip-border: 0.5px solid rgba(0, 0, 0, 0.08);
+  --xhs-mat-chip-shadow: none;
+  --xhs-mat-chip-radius: 10px;
+
+  --xhs-mat-close-bg: rgba(0, 0, 0, 0.06);
+  --xhs-mat-close-fg: var(--xhs-mat-ink-soft);
+  --xhs-mat-close-border: 0 solid transparent;
+
+  --xhs-mat-item-bg: rgba(255, 252, 246, 0.55);
+  --xhs-mat-item-border: 0.5px solid rgba(255, 255, 255, 0.55);
+  --xhs-mat-item-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+  --xhs-mat-page-bg: #f2f2f7;
+  --xhs-mat-page-ink: #1c1c1e;
+
+  /* 兼容旧 surface / chrome token */
+  --xhs-surf-glass: var(--xhs-mat-panel-bg);
+  --xhs-surf-group: var(--xhs-mat-group-bg);
+  --xhs-surf-ink: var(--xhs-mat-ink);
+  --xhs-surf-ink-soft: var(--xhs-mat-ink-soft);
+  --xhs-surf-sep: var(--xhs-mat-sep);
+  --xhs-surf-mask: var(--xhs-mat-mask);
+  --xhs-surf-primary: var(--xhs-skin-accent);
+  --xhs-surf-primary-ink: var(--xhs-skin-accent-ink);
+  --xhs-surf-radius: var(--xhs-mat-panel-radius);
+  --xhs-surf-radius-group: var(--xhs-mat-group-radius);
+  --xhs-sheet-glass: var(--xhs-mat-panel-bg);
+  --xhs-more-title: var(--xhs-mat-ink);
+  --xhs-more-name: var(--xhs-mat-ink);
+  --xhs-more-blurb: var(--xhs-mat-ink-soft);
+  --xhs-more-item-bg: var(--xhs-mat-item-bg);
+  --xhs-more-item-border: var(--xhs-mat-item-border);
+  --xhs-dlg-close-bg: var(--xhs-mat-close-bg);
+  --xhs-dlg-close-ink: var(--xhs-mat-close-fg);
+
+  --xhs-chrome-btn-bg: rgba(255, 255, 255, 0.78);
+  --xhs-chrome-btn-fg: #1c1c1e;
+  --xhs-chrome-btn-border: 0.5px solid rgba(255, 255, 255, 0.55);
+  --xhs-chrome-btn-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --xhs-chrome-icon-bg: rgba(255, 255, 255, 0.78);
+  --xhs-chrome-icon-border: 0.5px solid rgba(255, 255, 255, 0.55);
+  --xhs-chrome-icon-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* —— flat：纯色、轻/无阴影，无渐变 —— */
+body[data-skin="flat"] {
+  --xhs-skin-accent: #2563eb;
+  --xhs-skin-accent-ink: #ffffff;
+
+  --xhs-mat-ink: #111827;
+  --xhs-mat-ink-soft: rgba(17, 24, 39, 0.55);
+  --xhs-mat-sep: rgba(17, 24, 39, 0.1);
+  --xhs-mat-mask: rgba(15, 23, 42, 0.4);
+
+  --xhs-mat-panel-bg: #ffffff;
+  --xhs-mat-panel-border: 1px solid rgba(17, 24, 39, 0.08);
+  --xhs-mat-panel-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --xhs-mat-panel-blur: none;
+  --xhs-mat-panel-radius: 16px;
+
+  --xhs-mat-group-bg: #f3f4f6;
+  --xhs-mat-group-border: 0 solid transparent;
+  --xhs-mat-group-shadow: none;
+  --xhs-mat-group-radius: 12px;
+
+  --xhs-mat-btn-bg: var(--xhs-skin-accent);
+  --xhs-mat-btn-fg: var(--xhs-skin-accent-ink);
+  --xhs-mat-btn-border: 0 solid transparent;
+  --xhs-mat-btn-shadow: none;
+  --xhs-mat-btn-shadow-active: none;
+  --xhs-mat-btn-radius: 10px;
+
+  --xhs-mat-chip-bg: #f3f4f6;
+  --xhs-mat-chip-fg: #111827;
+  --xhs-mat-chip-border: 0 solid transparent;
+  --xhs-mat-chip-shadow: none;
+  --xhs-mat-chip-radius: 10px;
+
+  --xhs-mat-close-bg: #f3f4f6;
+  --xhs-mat-close-fg: rgba(17, 24, 39, 0.55);
+  --xhs-mat-close-border: 0 solid transparent;
+
+  --xhs-mat-item-bg: #f9fafb;
+  --xhs-mat-item-border: 1px solid rgba(17, 24, 39, 0.06);
+  --xhs-mat-item-shadow: none;
+
+  --xhs-mat-page-bg: #f8fafc;
+  --xhs-mat-page-ink: #111827;
+
+  --xhs-chrome-btn-bg: #ffffff;
+  --xhs-chrome-btn-fg: #111827;
+  --xhs-chrome-btn-border: 1px solid rgba(17, 24, 39, 0.1);
+  --xhs-chrome-btn-shadow: none;
+  --xhs-chrome-icon-bg: #ffffff;
+  --xhs-chrome-icon-border: 1px solid rgba(17, 24, 39, 0.1);
+  --xhs-chrome-icon-shadow: none;
+}
+
+/* —— paper：米纸、细线、印刷感 —— */
+body[data-skin="paper"] {
+  --xhs-skin-accent: #8b4513;
+  --xhs-skin-accent-ink: #fff8ee;
+
+  --xhs-mat-ink: #3f2a1d;
+  --xhs-mat-ink-soft: rgba(63, 42, 29, 0.62);
+  --xhs-mat-sep: rgba(63, 42, 29, 0.16);
+  --xhs-mat-mask: rgba(40, 24, 12, 0.4);
+
+  --xhs-mat-panel-bg: #f7efdf;
+  --xhs-mat-panel-border: 1px solid rgba(120, 80, 40, 0.28);
+  --xhs-mat-panel-shadow: 0 14px 36px rgba(60, 35, 15, 0.14);
+  --xhs-mat-panel-blur: none;
+  --xhs-mat-panel-radius: 12px;
+
+  --xhs-mat-group-bg: rgba(255, 250, 240, 0.9);
+  --xhs-mat-group-border: 1px solid rgba(120, 80, 40, 0.16);
+  --xhs-mat-group-shadow: none;
+  --xhs-mat-group-radius: 8px;
+
+  --xhs-mat-btn-bg: #6b3a1f;
+  --xhs-mat-btn-fg: #fff8ee;
+  --xhs-mat-btn-border: 1px solid #4a2612;
+  --xhs-mat-btn-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset;
+  --xhs-mat-btn-shadow-active: none;
+  --xhs-mat-btn-radius: 8px;
+
+  --xhs-mat-chip-bg: #fff8ee;
+  --xhs-mat-chip-fg: #3f2a1d;
+  --xhs-mat-chip-border: 1px solid rgba(120, 80, 40, 0.28);
+  --xhs-mat-chip-shadow: none;
+  --xhs-mat-chip-radius: 8px;
+
+  --xhs-mat-close-bg: rgba(120, 80, 40, 0.1);
+  --xhs-mat-close-fg: rgba(63, 42, 29, 0.7);
+  --xhs-mat-close-border: 1px solid rgba(120, 80, 40, 0.18);
+
+  --xhs-mat-item-bg: #fff8ee;
+  --xhs-mat-item-border: 1px solid rgba(120, 80, 40, 0.2);
+  --xhs-mat-item-shadow: none;
+
+  --xhs-mat-page-bg: #efe4d0;
+  --xhs-mat-page-ink: #3f2a1d;
+
+  --xhs-surf-switch-on: #8b4513;
+  --xhs-surf-switch-off: #e2d2bc;
+
+  --xhs-chrome-btn-bg: #fff8ee;
+  --xhs-chrome-btn-fg: #3f2a1d;
+  --xhs-chrome-btn-border: 1px solid rgba(120, 80, 40, 0.28);
+  --xhs-chrome-btn-shadow: none;
+  --xhs-chrome-icon-bg: #fff8ee;
+  --xhs-chrome-icon-border: 1px solid rgba(120, 80, 40, 0.28);
+  --xhs-chrome-icon-shadow: none;
+}
+
+/* —— sticker：粗描边、大圆角、扁色块 —— */
+body[data-skin="sticker"] {
+  --xhs-skin-accent: #ff6f8f;
+  --xhs-skin-accent-ink: #ffffff;
+
+  --xhs-mat-ink: #5b3a2e;
+  --xhs-mat-ink-soft: #8a6556;
+  --xhs-mat-sep: rgba(91, 58, 46, 0.18);
+  --xhs-mat-mask: rgba(91, 58, 46, 0.4);
+
+  --xhs-mat-panel-bg: #fff8ef;
+  --xhs-mat-panel-border: 2.5px solid #5b3a2e;
+  --xhs-mat-panel-shadow: 4px 5px 0 rgba(91, 58, 46, 0.18);
+  --xhs-mat-panel-blur: none;
+  --xhs-mat-panel-radius: 22px;
+
+  --xhs-mat-group-bg: #fff3df;
+  --xhs-mat-group-border: 2px solid rgba(91, 58, 46, 0.22);
+  --xhs-mat-group-shadow: none;
+  --xhs-mat-group-radius: 16px;
+
+  --xhs-mat-btn-bg: var(--xhs-skin-accent);
+  --xhs-mat-btn-fg: var(--xhs-skin-accent-ink);
+  --xhs-mat-btn-border: 2.5px solid #5b3a2e;
+  --xhs-mat-btn-shadow: 0 3px 0 #5b3a2e;
+  --xhs-mat-btn-shadow-active: 0 1px 0 #5b3a2e;
+  --xhs-mat-btn-radius: 14px;
+
+  --xhs-mat-chip-bg: #ffe8c8;
+  --xhs-mat-chip-fg: #5b3a2e;
+  --xhs-mat-chip-border: 2px solid #5b3a2e;
+  --xhs-mat-chip-shadow: 0 2px 0 rgba(91, 58, 46, 0.2);
+  --xhs-mat-chip-radius: 12px;
+
+  --xhs-mat-close-bg: #fff3df;
+  --xhs-mat-close-fg: #5b3a2e;
+  --xhs-mat-close-border: 2px solid #5b3a2e;
+
+  --xhs-mat-item-bg: #fff8ef;
+  --xhs-mat-item-border: 2px solid rgba(91, 58, 46, 0.28);
+  --xhs-mat-item-shadow: 2px 2px 0 rgba(91, 58, 46, 0.12);
+
+  --xhs-mat-page-bg: #fff3df;
+  --xhs-mat-page-ink: #5b3a2e;
+
+  --xhs-surf-switch-on: #ff6f8f;
+  --xhs-surf-switch-off: #e5d2c0;
+  --xhs-surf-radius: 22px;
+  --xhs-surf-radius-group: 16px;
+
+  --xhs-chrome-btn-bg: #fff8ef;
+  --xhs-chrome-btn-fg: #5b3a2e;
+  --xhs-chrome-btn-border: 2px solid #5b3a2e;
+  --xhs-chrome-btn-shadow: 0 2px 0 rgba(91, 58, 46, 0.18);
+  --xhs-chrome-icon-bg: #fff8ef;
+  --xhs-chrome-icon-border: 2px solid #5b3a2e;
+  --xhs-chrome-icon-shadow: 0 2px 0 rgba(91, 58, 46, 0.18);
+}
+
+/* —— lacquer：漆面渐变 + 金描边 + 立体底（财神类） —— */
+body[data-skin="lacquer"] {
+  --xhs-skin-accent: #c93520;
+  --xhs-skin-accent-ink: #fff8ec;
+
+  --xhs-mat-ink: #4a2312;
+  --xhs-mat-ink-soft: rgba(74, 35, 18, 0.68);
+  --xhs-mat-sep: rgba(181, 118, 13, 0.28);
+  --xhs-mat-mask: rgba(30, 12, 6, 0.5);
+
+  --xhs-mat-panel-bg: linear-gradient(180deg, #fff8ec 0%, #f3e1c2 100%);
+  --xhs-mat-panel-border: 1.5px solid #b5760d;
+  --xhs-mat-panel-shadow: 0 14px 36px rgba(45, 16, 8, 0.28);
+  --xhs-mat-panel-blur: none;
+  --xhs-mat-panel-radius: 16px;
+
+  --xhs-mat-group-bg: rgba(255, 248, 236, 0.92);
+  --xhs-mat-group-border: 1.5px solid rgba(181, 118, 13, 0.35);
+  --xhs-mat-group-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --xhs-mat-group-radius: 12px;
+
+  --xhs-mat-btn-bg: linear-gradient(180deg, #eb6345 0%, #c93520 100%);
+  --xhs-mat-btn-fg: #fff8ec;
+  --xhs-mat-btn-border: 1.5px solid #ffe484;
+  --xhs-mat-btn-shadow: 0 3px 0 #9e2a14, 0 6px 14px rgba(154, 43, 28, 0.28);
+  --xhs-mat-btn-shadow-active: 0 1px 0 #9e2a14;
+  --xhs-mat-btn-radius: 12px;
+
+  --xhs-mat-chip-bg: linear-gradient(180deg, #fff8ec, #f0d9a8);
+  --xhs-mat-chip-fg: #5c341e;
+  --xhs-mat-chip-border: 1.5px solid rgba(181, 118, 13, 0.55);
+  --xhs-mat-chip-shadow: 0 2px 5px rgba(77, 40, 21, 0.18);
+  --xhs-mat-chip-radius: 11px;
+
+  --xhs-mat-close-bg: linear-gradient(180deg, #fff8ec, #f0d9a8);
+  --xhs-mat-close-fg: #5c341e;
+  --xhs-mat-close-border: 1.5px solid rgba(181, 118, 13, 0.55);
+
+  --xhs-mat-item-bg: linear-gradient(180deg, #fff8ec, #f3e1c2);
+  --xhs-mat-item-border: 1.5px solid rgba(181, 118, 13, 0.45);
+  --xhs-mat-item-shadow: 0 2px 5px rgba(77, 40, 21, 0.14);
+
+  --xhs-mat-page-bg: radial-gradient(circle at 50% 0%, #fffbf2 0%, #f5e5c8 100%);
+  --xhs-mat-page-ink: #4a2312;
+
+  --xhs-surf-switch-on: #c93520;
+  --xhs-surf-switch-off: #e7ceaa;
+  --xhs-surf-primary: #c93520;
+  --xhs-chrome-btn-bg: linear-gradient(180deg, #fff8ec, #f3e1c2);
+  --xhs-chrome-btn-fg: #4a2312;
+  --xhs-chrome-btn-border: 1.5px solid #b5760d;
+  --xhs-chrome-btn-shadow: 0 2px 5px rgba(77, 40, 21, 0.18);
+  --xhs-chrome-icon-bg: linear-gradient(180deg, #fff8ec, #f3e1c2);
+  --xhs-chrome-icon-border: 1.5px solid #b5760d;
+  --xhs-chrome-icon-shadow: 0 2px 5px rgba(77, 40, 21, 0.18);
+}
