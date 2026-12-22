@@ -2090,7 +2090,7 @@
       tier: tier,
       caption: caption,
       emotion: emotion,
-      search: '小红书 🔍 搜索 端水大师'
+      search: '端水大师'
     };
   }
 
@@ -2238,7 +2238,7 @@
     c.fillStyle = ink; c.fill();
     c.fillStyle = '#fff8ef'; c.font = '800 20px "PingFang SC", sans-serif';
     c.textBaseline = 'middle';
-    c.fillText(data.search || '小红书 🔍 搜索 端水大师', W / 2, 788);
+    c.fillText(data.search || '端水大师', W / 2, 788);
 
     c.fillStyle = '#8a6352';
     c.font = '700 20px "PingFang SC", sans-serif';

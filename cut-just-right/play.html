@@ -27,8 +27,16 @@
 <style>
 html.platform-web #xhsChrome,
 html.platform-web #xhsSettingsSheet,
-html.platform-web #xhsShareDialog{display:none!important}
+html.platform-web #xhsShareDialog,
+html.platform-web #commentShareBtn,
+html.platform-web #shareBtn,
+html.platform-web #rankShareComment,
+html.platform-web #rankShareNote,
+html.platform-web #rankShareReward,
+html.platform-web #boardShareBtn,
+html.platform-web #xhsShareReward{display:none!important}
 html.platform-web body.has-xhs-chrome{padding-top:0!important}
+html.platform-web #saveBtn{min-width:120px}
 </style>
 </head>
 <body data-skin="sticker" style="--xhs-chrome-icon-bg:linear-gradient(180deg, #fff8ef, #ffe4ec);--xhs-chrome-btn-bg:linear-gradient(180deg, #fff8ef, #ffe4ec);--xhs-chrome-icon-border:1.5px solid #e2557a;--xhs-chrome-btn-border:1.5px solid #e2557a;--xhs-chrome-icon-shadow:0 2px 0 #c24466;--xhs-chrome-btn-shadow:0 2px 0 #c24466;--xhs-chrome-btn-fg:#5b3a2e;--xhs-chrome-btn-blur:none;--xhs-mat-panel-bg:#fff8ef;--xhs-mat-group-bg:#f5eee5;--xhs-mat-item-bg:#fff8ef;--xhs-mat-ink:#5b3a2e;--xhs-mat-ink-soft:#947f77;--xhs-mat-chip-bg:#f9dae2;--xhs-mat-chip-fg:#a33d58;--xhs-mat-chip-border:0;--xhs-mat-mask:rgba(40,24,16,.38);--xhs-skin-accent:#e2557a">
@@ -194,7 +202,7 @@ html.platform-web body.has-xhs-chrome{padding-top:0!important}
     <div class="modal-title">玩法说明</div>
     <div class="modal-body howto-body">
       选一样食物，在画面上划一刀切开；最多切 6 刀，要凑满 8 块且每块尽量一样大，配料也要分得公平。<br><br>
-      切完点「完成 · 称重」，公平度越高越好；部分食物需累计进度解锁。排行榜按最高公平度比拼，进榜后可「晒排名」。
+      切完点「完成 · 称重」，公平度越高越好；部分食物需累计进度解锁。
     </div>
     <div class="btn-row">
       <div class="btn sticker primary small" id="howToOk">知道了</div>
@@ -276,5 +284,6 @@ html.platform-web body.has-xhs-chrome{padding-top:0!important}
 <script src="./xhs-app-bind.js"></script>
 
 <script src="../web-bridge.js"></script>
+<script src="./web-demo.js"></script>
 </body>
 </html>
