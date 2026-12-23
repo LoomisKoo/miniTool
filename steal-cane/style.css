@@ -42,6 +42,12 @@ html, body {
   overscroll-behavior: none;
 }
 
+/* 网页体验没有小红书顶栏，HUD 贴安全区，不再给隐藏导航留空 */
+html.platform-web {
+  --xhs-nav-pad-top: calc(var(--safe-t) + 8px) !important;
+  --xhs-nav: calc(var(--safe-t) + 8px);
+}
+
 .app-shell {
   position: relative;
   width: 100%;

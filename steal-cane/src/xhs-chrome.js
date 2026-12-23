@@ -40,6 +40,99 @@
   };
   /* 更多游戏：已发布目录全量展示；图标必须本地打包，不能拉远程图 */
   var MORE_CATS = ['全部', '解压', '创作', '挑战', '经营', '测试'];
+  var WISH_MASK_ID = 'xhsWishMask';
+  var WISH_LISTS = [
+    { sel: '.skin-grid', kind: 'skin' },
+    { sel: '.dress-grid', kind: 'skin' },
+    { sel: '.dress-row', kind: 'skin' },
+    { sel: '#skinRow', kind: 'skin' },
+    { sel: '#colorRow', kind: 'skin' },
+    { sel: '#catGrid', kind: 'skin' },
+    { sel: '#wardrobe-grid', kind: 'accessory' },
+    { sel: '#dressBody', kind: 'accessory' },
+    { sel: '.dress-shelf', kind: 'accessory' },
+    { sel: '#accGrid', kind: 'accessory' },
+    { sel: '#charm-strip', kind: 'accessory' },
+    { sel: '#charm-grid', kind: 'accessory' },
+    { sel: '.level-list', kind: 'level' },
+    { sel: '#levelList', kind: 'level' },
+    { sel: '#levels-scroll', kind: 'level' },
+    { sel: '#theme-grid', kind: 'theme' },
+    { sel: '.theme-grid', kind: 'theme' },
+    { sel: '#theme-chips', kind: 'theme' },
+    { sel: '#themeRow', kind: 'theme' },
+    { sel: '#theme-row', kind: 'theme' },
+    { sel: '#themeList', kind: 'theme' },
+    { sel: '#tray-menu-list', kind: 'theme' },
+    { sel: '.skin-row', kind: 'skin' }
+  ];
+  var WISH_KIND_LABEL = {
+    skin: '许愿新皮肤',
+    accessory: '许愿新配件',
+    level: '许愿新关卡',
+    theme: '许愿新主题'
+  };
+  var WISH_KIND_HINT = {
+    skin: '想看的新皮肤，选一句',
+    accessory: '想看的新配件，选一句',
+    level: '想看的新关卡，选一句',
+    theme: '想看的新主题，选一句',
+    more: '想看的新玩法，选一句'
+  };
+  var WISH_SHARED = [
+    { chip: '新游戏', topic: '新的小游戏' },
+    { chip: '新玩法', topic: '一种新玩法' }
+  ];
+  var WISH_BY_CAT = {
+    '解压': [
+      { chip: '新关卡', topic: '新关卡' },
+      { chip: '新音效', topic: '新音效' },
+      { chip: '新皮肤', topic: '一套新皮肤' }
+    ],
+    '创作': [
+      { chip: '新模板', topic: '新模板' },
+      { chip: '新贴纸', topic: '新贴纸' },
+      { chip: '新配色', topic: '新配色' }
+    ],
+    '挑战': [
+      { chip: '新难度', topic: '新难度' },
+      { chip: '新关卡', topic: '新关卡' },
+      { chip: '新道具', topic: '新道具' }
+    ],
+    '经营': [
+      { chip: '新装修', topic: '新装修' },
+      { chip: '新客人', topic: '新客人' },
+      { chip: '新商品', topic: '新商品' }
+    ],
+    '测试': [
+      { chip: '新题目', topic: '新题目' },
+      { chip: '新结果', topic: '新的结果卡' }
+    ]
+  };
+  var WISH_BY_KIND = {
+    skin: [
+      { chip: '新皮肤', topic: '一套新皮肤' },
+      { chip: '新配色', topic: '新配色' },
+      { chip: '新造型', topic: '新造型' }
+    ],
+    accessory: [
+      { chip: '新配件', topic: '新配件' },
+      { chip: '新配色', topic: '新配色' },
+      { chip: '新造型', topic: '新造型' }
+    ],
+    theme: [
+      { chip: '新主题', topic: '新主题' },
+      { chip: '新配色', topic: '新配色' },
+      { chip: '新背景', topic: '新背景' }
+    ],
+    level: [
+      { chip: '新关卡', topic: '新关卡' },
+      { chip: '新难度', topic: '新难度' },
+      { chip: '新道具', topic: '新道具' }
+    ]
+  };
+  var chromeOpts = {};
+  var wishWatchStarted = false;
   var RANK_GAMES = [
     { id: 'brulee-crack', appId: '6b2a96a8bdb4550015601f2f', name: '焦糖敲敲', blurb: '喷枪烤出焦糖壳，敲碎超解压', short: '敲碎那层壳', cat: '解压', plays: 0, icon: ICON_BASE + 'brulee-crack.jpg' },
     { id: 'winter-tangyuan', appId: '6b2a82523d72ae00152524cc', name: '热乎汤圆饺', blurb: '盛一碗热乎汤圆饺', short: '一碗就暖了', cat: '创作', plays: 0, icon: ICON_BASE + 'winter-tangyuan.jpg' },
@@ -470,6 +563,7 @@
   }
 
   function closeMore() {
+    closeWish();
     var mask = $('#xhsMoreMask');
     if (!mask) return;
     mask.classList.remove('is-open');
@@ -765,10 +859,305 @@
     openMore(opts);
   }
 
+  function wishOn() {
+    var G = global.XhsEngageGate;
+    if (G && typeof G.isFeatureEnabled === 'function') {
+      if (G.GLOBAL_FEATURES && typeof G.GLOBAL_FEATURES.wishComment === 'undefined') {
+        var at = Number(G.REVIEW_OPEN_AT) || 0;
+        return !(at > 0) || Date.now() >= at;
+      }
+      return G.isFeatureEnabled('wishComment');
+    }
+    return true;
+  }
+
+  function wishToolMeta(opts) {
+    opts = opts || chromeOpts || {};
+    var id = currentToolId(opts);
+    var name = '';
+    var cat = '';
+    try {
+      name = document.documentElement.getAttribute('data-xhs-title') || '';
+    } catch (e) {}
+    var i;
+    for (i = 0; i < RANK_GAMES.length; i++) {
+      if (RANK_GAMES[i].id === id) {
+        if (!name) name = RANK_GAMES[i].name || '';
+        cat = RANK_GAMES[i].cat || '';
+        break;
+      }
+    }
+    if (!name) name = '这个小工具';
+    return { id: id, name: name, cat: cat };
+  }
+
+  function wishDraft(meta, topic) {
+    return '想看「' + meta.name + '」再加' + topic;
+  }
+
+  function wishOptions(kind, opts) {
+    var custom = global.XhsWishOptions;
+    if (custom && custom.length) {
+      return custom.map(function (it) {
+        return {
+          chip: String(it.chip || it.label || ''),
+          draft: String(it.draft || wishDraft(wishToolMeta(opts), it.topic || it.chip || '新内容'))
+        };
+      }).filter(function (it) { return it.chip; });
+    }
+    var meta = wishToolMeta(opts);
+    var pool = [];
+    var seen = {};
+    function pushAll(list) {
+      var i;
+      for (i = 0; i < (list || []).length; i++) {
+        var it = list[i];
+        if (!it || !it.chip || seen[it.chip]) continue;
+        seen[it.chip] = 1;
+        pool.push({ chip: it.chip, draft: wishDraft(meta, it.topic || it.chip) });
+      }
+    }
+    if (kind && kind !== 'more' && WISH_BY_KIND[kind]) pushAll(WISH_BY_KIND[kind]);
+    pushAll(WISH_SHARED);
+    pushAll(WISH_BY_CAT[meta.cat] || WISH_BY_CAT['解压']);
+    return pool.slice(0, 6);
+  }
+
+  function wishToast(msg) {
+    try {
+      if (global.XhsAppBind && typeof global.XhsAppBind.toast === 'function') {
+        global.XhsAppBind.toast(msg);
+        return;
+      }
+    } catch (e) {}
+    var el = document.getElementById('xhsWishToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'xhsWishToast';
+      el.className = 'xhs-wish-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('is-show');
+    clearTimeout(wishToast._t);
+    wishToast._t = setTimeout(function () {
+      el.classList.remove('is-show');
+    }, 1800);
+  }
+
+  function closeWish(immediate) {
+    var mask = document.getElementById(WISH_MASK_ID);
+    if (!mask) return;
+    if (immediate) {
+      if (mask.parentNode) mask.parentNode.removeChild(mask);
+      return;
+    }
+    mask.classList.remove('is-open');
+    mask.classList.add('is-closing');
+    setTimeout(function () {
+      if (mask && mask.parentNode && !mask.classList.contains('is-open')) {
+        mask.parentNode.removeChild(mask);
+      }
+    }, 220);
+  }
+
+  function openWishComment(content) {
+    var G = global.XhsEngageGate;
+    if (G && typeof G.openComment === 'function') {
+      return Promise.resolve(G.openComment(content));
+    }
+    var mt = global.xhs && global.xhs.miniTool;
+    if (!mt || typeof mt.interactionOpenApi !== 'function') {
+      return Promise.resolve({ ok: true, simulated: true });
+    }
+    return Promise.resolve(
+      mt.interactionOpenApi({
+        payload: { action: 'post_comment', content: content || '' },
+        saveToAlbum: false
+      })
+    ).then(function () {
+      return { ok: true };
+    }).catch(function (err) {
+      return { ok: false, errMsg: (err && err.errMsg) || '拉起评论失败' };
+    });
+  }
+
+  function openWish(opts) {
+    opts = opts || {};
+    if (!wishOn()) return;
+    closeWish(true);
+    var kind = opts.kind || 'more';
+    var options = wishOptions(kind, opts);
+    if (!options.length) return;
+    var selected = 0;
+    var mask = document.createElement('div');
+    mask.id = WISH_MASK_ID;
+    mask.className = 'xhs-wish-mask';
+    var card = document.createElement('div');
+    card.className = 'xhs-wish-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.innerHTML =
+      '<div class="xhs-wish-head">' +
+        '<strong>许愿</strong>' +
+        '<button type="button" class="xhs-dlg-close" data-wish-close="1" aria-label="关闭">×</button>' +
+      '</div>' +
+      '<p class="xhs-wish-hint"></p>' +
+      '<div class="xhs-wish-chips" id="xhsWishChips"></div>' +
+      '<div class="xhs-wish-draft">' +
+        '<span class="xhs-wish-draft-lab">将带到评论区</span>' +
+        '<p class="xhs-wish-draft-text" id="xhsWishDraft"></p>' +
+      '</div>' +
+      '<button type="button" class="xhs-wish-go" id="xhsWishGo">去评论区说说</button>' +
+      '<button type="button" class="xhs-wish-later" data-wish-close="1">先玩着</button>';
+    mask.appendChild(card);
+    $('.xhs-wish-hint', card).textContent = WISH_KIND_HINT[kind] || WISH_KIND_HINT.more;
+    var chipsHost = $('#xhsWishChips', card);
+    var draftEl = $('#xhsWishDraft', card);
+    function paint() {
+      var nodes = chipsHost.querySelectorAll('.xhs-wish-chip');
+      var i;
+      for (i = 0; i < nodes.length; i++) {
+        nodes[i].classList.toggle('is-on', i === selected);
+      }
+      if (draftEl) draftEl.textContent = '「' + options[selected].draft + '」';
+    }
+    options.forEach(function (it, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'xhs-wish-chip';
+      btn.textContent = it.chip;
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        selected = idx;
+        paint();
+      });
+      chipsHost.appendChild(btn);
+    });
+    paint();
+    mask.addEventListener('click', function (e) {
+      if (e.target === mask || (e.target && e.target.getAttribute('data-wish-close'))) {
+        closeWish();
+      }
+    });
+    var go = $('#xhsWishGo', card);
+    if (go) {
+      go.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var text = options[selected] && options[selected].draft;
+        Promise.resolve(openWishComment(text)).then(function (res) {
+          res = res || { ok: true };
+          if (!res.ok && !res.simulated) {
+            wishToast(res.errMsg || '拉起评论失败');
+            return;
+          }
+          if (res.simulated) wishToast('当前环境不能发评论');
+          closeWish();
+        });
+      });
+    }
+    document.body.appendChild(mask);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (mask.parentNode) mask.classList.add('is-open');
+      });
+    });
+  }
+
+  function wishListKind(el) {
+    var i;
+    for (i = 0; i < WISH_LISTS.length; i++) {
+      try {
+        if (el.matches && el.matches(WISH_LISTS[i].sel)) return WISH_LISTS[i].kind;
+      } catch (e) {}
+    }
+    return '';
+  }
+
+  function ensureWishItem(list) {
+    if (!list || !wishOn()) return;
+    var kind = wishListKind(list);
+    if (!kind) return;
+    var kids = list.children;
+    var hasReal = false;
+    var i;
+    for (i = 0; i < kids.length; i++) {
+      if (!kids[i].classList.contains('xhs-wish-item')) {
+        hasReal = true;
+        break;
+      }
+    }
+    var exist = null;
+    for (i = 0; i < kids.length; i++) {
+      if (kids[i].classList.contains('xhs-wish-item')) {
+        exist = kids[i];
+        break;
+      }
+    }
+    if (!hasReal) {
+      if (exist && exist.parentNode) exist.parentNode.removeChild(exist);
+      return;
+    }
+    if (exist) {
+      if (exist !== list.lastElementChild) list.appendChild(exist);
+      return;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'xhs-wish-item';
+    btn.setAttribute('data-kind', kind);
+    btn.textContent = WISH_KIND_LABEL[kind] || '许愿';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openWish({ kind: kind });
+    });
+    list.appendChild(btn);
+  }
+
+  function scanWishLists() {
+    if (!wishOn()) {
+      var olds = document.querySelectorAll('.xhs-wish-item');
+      var i;
+      for (i = 0; i < olds.length; i++) {
+        if (olds[i].parentNode) olds[i].parentNode.removeChild(olds[i]);
+      }
+      return;
+    }
+    var seen = [];
+    WISH_LISTS.forEach(function (rule) {
+      var nodes = document.querySelectorAll(rule.sel);
+      var j;
+      for (j = 0; j < nodes.length; j++) {
+        if (seen.indexOf(nodes[j]) >= 0) continue;
+        seen.push(nodes[j]);
+        ensureWishItem(nodes[j]);
+      }
+    });
+  }
+
+  function startWishWatch() {
+    if (wishWatchStarted) {
+      scanWishLists();
+      return;
+    }
+    wishWatchStarted = true;
+    scanWishLists();
+    if (typeof MutationObserver === 'function' && document.body) {
+      var obs = new MutationObserver(function () {
+        scanWishLists();
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   function openMore(opts) {
     if (moreSheetOpen()) return;
     closeMore();
     closeGuide();
+    closeWish();
     var list = gamesOf(opts);
     var mask = document.createElement('div');
     mask.id = 'xhsMoreMask';
@@ -785,8 +1174,27 @@
       '<div class="xhs-more-cats" id="xhsMoreCats" role="tablist" aria-label="游戏分类"></div>' +
       '<div class="xhs-more-body">' +
         '<div class="xhs-more-grid" id="xhsMoreList"></div>' +
-      '</div>';
+      '</div>' +
+      (wishOn()
+        ? '<div class="xhs-more-foot" id="xhsMoreFoot">' +
+            '<div class="xhs-more-comment">' +
+              '<span class="xhs-more-comment-copy">' +
+                '<span class="xhs-more-comment-title">许愿新玩法</span>' +
+                '<span class="xhs-more-comment-sub">想看的新游戏或新功能，写在评论里</span>' +
+              '</span>' +
+              '<button type="button" class="xhs-more-comment-btn" id="xhsMoreComment">去许愿</button>' +
+            '</div>' +
+          '</div>'
+        : '');
     mask.appendChild(sheet);
+    var wishBtn = $('#xhsMoreComment', sheet);
+    if (wishBtn) {
+      wishBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openWish({ kind: 'more' });
+      });
+    }
     var authorHost = $('#xhsMoreAuthor', sheet);
     if (authorHost) authorHost.appendChild(renderAuthorBar(opts));
     var countEl = $('#xhsMoreCount', sheet);
@@ -872,6 +1280,7 @@
 
   function mount(opts) {
     opts = opts || {};
+    chromeOpts = opts;
     ensureStyles();
     try { document.body.classList.add('has-xhs-chrome'); } catch (e) {}
     var old = $('#xhsChrome');
@@ -894,10 +1303,12 @@
         toolId: opts.currentId || ''
       });
     }
+    startWishWatch();
     return {
       el: el,
       refresh: function () { return refreshSafeArea().then(afterSafe); },
       openMore: function () { openMore(opts); },
+      openWish: function (wishOpts) { openWish(wishOpts || { kind: 'more' }); },
       setShareLabel: setShareLabel,
       setRewardVisible: setRewardVisible
     };
@@ -908,6 +1319,7 @@
     refreshSafeArea: refreshSafeArea,
     setShareLabel: setShareLabel,
     setRewardVisible: setRewardVisible,
+    openWish: openWish,
     RANK_GAMES: RANK_GAMES
   };
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);

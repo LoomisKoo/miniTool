@@ -741,6 +741,211 @@ html[data-xhs-shell="old"] .xhs-chrome-nav .xhs-chrome-actions {
   box-shadow: none;
 }
 
+.xhs-wish-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--xhs-mat-mask, rgba(25, 16, 10, 0.42));
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.xhs-wish-mask.is-open {
+  opacity: 1;
+}
+
+.xhs-wish-mask.is-closing {
+  opacity: 0;
+}
+
+.xhs-wish-card {
+  width: min(308px, 88vw);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 14px 14px;
+  border-radius: var(--xhs-mat-panel-radius, 18px);
+  background: var(--xhs-mat-panel-bg, #fff8ef);
+  color: var(--xhs-mat-ink, #2c2117);
+  border: var(--xhs-mat-panel-border, 1.5px solid var(--xhs-mat-sep, rgba(91, 58, 46, 0.18)));
+  box-shadow: var(--xhs-mat-panel-shadow, 0 10px 28px rgba(91, 58, 46, 0.16));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translateY(8px) scale(0.96);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  opacity: 0.96;
+}
+
+.xhs-wish-mask.is-open .xhs-wish-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.xhs-wish-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding-right: 36px;
+  position: relative;
+}
+
+.xhs-wish-head strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.xhs-wish-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--xhs-mat-ink-soft, rgba(80, 58, 36, 0.72));
+}
+
+.xhs-wish-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.xhs-wish-chip {
+  appearance: none;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--xhs-mat-chip-radius, 12px);
+  border: var(--xhs-mat-chip-border, 1.5px solid var(--xhs-mat-sep, rgba(91, 58, 46, 0.22)));
+  background: var(--xhs-mat-chip-bg, #ffe8c8);
+  color: var(--xhs-mat-chip-fg, var(--xhs-skin-accent, #c45a3a));
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xhs-wish-chip.is-on {
+  background: var(--xhs-skin-accent, #c45a3a);
+  color: #fff;
+  border-color: transparent;
+}
+
+.xhs-wish-chip:active,
+.xhs-wish-go:active,
+.xhs-wish-later:active,
+.xhs-wish-item:active {
+  transform: scale(0.97);
+  filter: brightness(0.96);
+}
+
+.xhs-wish-draft {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--xhs-mat-group-bg, #fff3df);
+}
+
+.xhs-wish-draft-lab {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--xhs-mat-ink-soft, rgba(80, 58, 36, 0.68));
+  margin-bottom: 4px;
+}
+
+.xhs-wish-draft-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.xhs-wish-go {
+  appearance: none;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--xhs-skin-accent, #c45a3a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.xhs-wish-later {
+  appearance: none;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--xhs-mat-ink-soft, rgba(80, 58, 36, 0.72));
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.xhs-wish-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--xhs-mat-sep, rgba(91, 58, 46, 0.28));
+  background: transparent;
+  color: var(--xhs-skin-accent, #c45a3a);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.skin-grid > .xhs-wish-item,
+.dress-grid > .xhs-wish-item,
+.theme-grid > .xhs-wish-item,
+#wardrobe-grid > .xhs-wish-item,
+#accGrid > .xhs-wish-item,
+#charm-grid > .xhs-wish-item,
+#tray-menu-list > .xhs-wish-item,
+.level-list > .xhs-wish-item,
+#levelList > .xhs-wish-item,
+#levels-scroll > .xhs-wish-item {
+  min-height: 72px;
+}
+
+.xhs-wish-toast {
+  position: fixed;
+  left: 50%;
+  top: 68%;
+  z-index: 2147483001;
+  transform: translate(-50%, -50%);
+  max-width: min(300px, 86vw);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(28, 20, 14, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+
+.xhs-wish-toast.is-show {
+  opacity: 1;
+}
+
 /* 与设置/分享统一：右上角圆底 ×（材质走 skin） */
 .xhs-dlg-close,
 .xhs-more-close {

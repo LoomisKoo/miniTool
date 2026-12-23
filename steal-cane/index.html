@@ -18,9 +18,15 @@
   data-xhs-reward-fn="xhsOpenReward"
   data-xhs-reward-l1="play">
 <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#151c36" />
+  <title>甘蔗偷偷乐</title>
 <script>
 (function () {
   if (window.xhs && window.xhs.miniTool) return;
+  document.documentElement.classList.add("platform-web");
   var q = new URLSearchParams(location.search);
   var changed = false;
   if (q.get("platform") !== "web") { q.set("platform", "web"); changed = true; }
@@ -28,17 +34,11 @@
   if (changed) location.replace(location.pathname + "?" + q.toString());
 })();
 </script>
-
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#151c36" />
-  <title>甘蔗偷偷乐</title>
   <link rel="icon" href="./assets/icon.png" />
   <link rel="stylesheet" href="./src/xhs-skins.css" />
   <link rel="stylesheet" href="./src/xhs-chrome.css" />
   <link rel="stylesheet" href="./src/xhs-app-surface.css" />
-  <link rel="stylesheet" href="./style.css?v=29" />
+  <link rel="stylesheet" href="./style.css?v=30" />
 <style>
 html.platform-web #xhsChrome,
 html.platform-web #xhsSettingsSheet,
