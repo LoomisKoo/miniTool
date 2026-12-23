@@ -31,8 +31,6 @@
   var period = 'day';
   var lastRankPack = null;
   var rankCache = {};
-  var eggMoonCd = 0;
-  var eggFlyCd = 0;
   var cloud = null;
   var lastShareUrl = '';
   var lastSharePack = null;
@@ -520,44 +518,6 @@
     }
   }
 
-  function bindEggs() {
-    function showEgg(text) {
-      var el = $('eggBubble');
-      if (!el) return;
-      el.hidden = false;
-      el.textContent = text;
-      el.classList.add('show');
-      setTimeout(function () {
-        el.classList.remove('show');
-        setTimeout(function () { el.hidden = true; }, 220);
-      }, 1400);
-    }
-    var moon = $('eggMoon');
-    var fly = $('eggFirefly');
-    if (moon) moon.addEventListener('click', function (e) {
-      e.preventDefault(); e.stopPropagation();
-      var now = Date.now();
-      if (now < eggMoonCd) return;
-      eggMoonCd = now + 2500;
-      moon.classList.remove('pulse');
-      void moon.offsetWidth;
-      moon.classList.add('pulse');
-      playTick();
-      showEgg('今晚风紧，脚步放轻');
-    });
-    if (fly) fly.addEventListener('click', function (e) {
-      e.preventDefault(); e.stopPropagation();
-      var now = Date.now();
-      if (now < eggFlyCd) return;
-      eggFlyCd = now + 2500;
-      fly.classList.remove('pulse');
-      void fly.offsetWidth;
-      fly.classList.add('pulse');
-      playTick();
-      showEgg('嘘，别出声');
-    });
-  }
-
   function bindAppLike() {
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evt) {
       document.addEventListener(evt, function (e) { e.preventDefault(); }, { passive: false });
@@ -721,7 +681,6 @@
     refreshUnlocks();
     bindAppLike();
     bindFollowGate();
-    bindEggs();
     bindUi();
     if (global.RankShare && RankShare.configure) {
       RankShare.configure({

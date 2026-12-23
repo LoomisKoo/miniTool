@@ -357,9 +357,7 @@ html.platform-web {
 .app-shell.controls-hidden .joystick-zone,
 .app-shell.controls-hidden .action-pad,
 .app-shell.controls-hidden .banner-toast,
-.app-shell.controls-hidden .buff-bar,
-.app-shell.controls-hidden .egg-hot,
-.app-shell.controls-hidden .egg-bubble {
+.app-shell.controls-hidden .buff-bar {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -1110,7 +1108,7 @@ html.platform-web {
   transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.rank-trigger:active, .stage-trigger:active, .rank-back:active, .rank-share-btn:active, .period-btn:active, .egg-hot:active {
+.rank-trigger:active, .stage-trigger:active, .rank-back:active, .rank-share-btn:active, .period-btn:active {
   transform: translateY(2px) scale(0.95);
   filter: brightness(0.94);
 }
@@ -1147,68 +1145,11 @@ html.platform-web {
   box-shadow: 0 2px 0 var(--ink-dark);
 }
 
-.egg-hot {
-  position: absolute;
-  z-index: 18;
-  width: 52px;
-  height: 52px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-}
-.egg-moon { right: 18px; top: calc(var(--xhs-nav) + 108px); }
-.egg-firefly { right: 28px; top: 46%; }
-.egg-moon::after, .egg-firefly::after {
-  content: "";
-  display: block;
-  width: 20px;
-  height: 20px;
-  margin: 15px auto;
-  border-radius: 50%;
-}
-.egg-moon::after {
-  background: radial-gradient(circle at 35% 35%, #fff9d6, #ffcf5c 58%, transparent 72%);
-  box-shadow: 0 0 18px rgba(255, 207, 92, 0.78);
-}
-.egg-firefly::after {
-  background: radial-gradient(circle, #e2ffb0, #5ef2a8 60%, transparent 72%);
-  box-shadow: 0 0 14px rgba(94, 242, 168, 0.85);
-}
-.egg-hot.pulse::after { animation: eggPulse .45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes eggPulse {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.52); }
-  100% { transform: scale(1); }
-}
-
-.egg-bubble {
-  position: absolute;
-  z-index: 22;
-  right: 16px;
-  top: calc(var(--xhs-nav) + 168px);
-  max-width: 188px;
-  padding: 9px 12px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #324178, #212c54);
-  border: 2.2px solid var(--gold);
-  color: #fff6d8;
-  font-size: 12px;
-  font-weight: 800;
-  box-shadow: 0 4px 0 var(--ink-dark), 0 8px 18px rgba(8, 12, 26, 0.5);
-  opacity: 0;
-  transform: translateY(6px) scale(0.95);
-  transition: opacity .2s ease, transform .22s cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
-}
-.egg-bubble.show { opacity: 1; transform: none; }
-
 .app-shell.rank-open .hud-top-left,
 .app-shell.rank-open .rank-trigger,
 .app-shell.rank-open .action-pad,
 .app-shell.rank-open .joystick-zone,
 .app-shell.rank-open .buff-bar,
-.app-shell.rank-open .egg-hot,
-.app-shell.rank-open .egg-bubble,
 .app-shell.rank-open .banner-toast,
 .app-shell.rank-open #gameCanvas,
 .app-shell.rank-open #flyLayer {

@@ -449,7 +449,7 @@
     if (!target || !target.closest) return false;
     return Boolean(
       target.closest(
-        'button, .hud-plaque, .phase-row, .action-pad, .modal-backdrop, .egg-hot, .rank-screen, .gate-bubble, #xhsChrome, .xhs-chrome, .xhs-sheet, .xhs-modal, .xhs-dialog, .xhs-app-dialog, [data-xhs-ui]'
+        'button, .hud-plaque, .phase-row, .action-pad, .modal-backdrop, .rank-screen, .gate-bubble, #xhsChrome, .xhs-chrome, .xhs-sheet, .xhs-modal, .xhs-dialog, .xhs-app-dialog, [data-xhs-ui]'
       )
     );
   }
