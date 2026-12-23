@@ -158,6 +158,12 @@
       }
     }
 
+    _sfxReady() {
+      if (this.sfxMuted) return false;
+      this.unlock();
+      return Boolean(this.ctx && this.ctx.state === 'running');
+    }
+
     setListener(x, y) {
       this.listenerX = x;
       this.listenerY = y;
@@ -199,11 +205,15 @@
       return this.voiceClips[key];
     }
 
+    hasCharVoice(charId, scene) {
+      return this._hasVoice(`${charId}_${scene}`);
+    }
+
     _resolveCharVoiceKey(charId, scene) {
       const direct = `${charId}_${scene}`;
       if (this._hasVoice(direct)) return direct;
-      // 没有本场景配音时，只允许语义接近的替补；对不上就不出声，避免背重却播被追。
-      const fallbackMap = { escape: 'relief' };
+      // 没有本场景配音时，只用动作接近的替补；禁止再把背重映射成被追。
+      const fallbackMap = { heavy: 'harvest', stash: 'relief', escape: 'relief' };
       const fbScene = fallbackMap[scene];
       if (!fbScene) return null;
       const fb = `${charId}_${fbScene}`;
@@ -399,7 +409,7 @@
     }
 
     playStash() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
         const osc = this.ctx.createOscillator();
@@ -417,7 +427,7 @@
 
     // 刚刚回本！清脆收银机+星光和弦
     playBreakEven() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       [587.33, 880, 1174.66, 1567.98].forEach((f, idx) => {
         const osc = this.ctx.createOscillator();
@@ -435,7 +445,7 @@
 
     // 扔火腿肠专属音效：嗖—（滑音抛掷）+ 啪（落地弹跳）
     playThrowSausage() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const whoosh = this.ctx.createOscillator();
       const wg = this.ctx.createGain();
@@ -465,7 +475,7 @@
 
     // 捡道具泡泡啵一声 + 飞入闪烁音
     playPickupProp() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       // 泡泡破掉“啵”
       const pop = this.ctx.createOscillator();
@@ -494,7 +504,7 @@
 
     // 结算印章砸落重击音效
     playStampSlam() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const thud = this.ctx.createOscillator();
       const tg = this.ctx.createGain();
@@ -509,7 +519,7 @@
     }
 
     playSkillReady() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       [880, 1318.5].forEach((f, idx) => {
         const osc = this.ctx.createOscillator();
@@ -526,7 +536,7 @@
     }
 
     playFootstep(style = 'slap', inDense = false, inPuddle = false) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       if (inPuddle) {
         this.playRustle(0.09, 1300);
@@ -571,7 +581,7 @@
     }
 
     playBossStep(srcX, srcY) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 480);
       if (vol < 0.06) return;
       const t = this.ctx.currentTime;
@@ -589,7 +599,7 @@
     }
 
     playRustle(vol = 0.06, centerFreq = 2000) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const len = Math.floor(this.ctx.sampleRate * 0.075);
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -610,9 +620,7 @@
     }
 
     playBark(srcX = null, srcY = null, force = false) {
-      if (this.sfxMuted) return;
-      if (!this.ctx) this.unlock();
-      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 1180, 1.05);
       if (vol < 0.06 && !force) return;
       const finalVol = clamp(force ? Math.max(0.88, vol) : Math.max(0.32, vol * 0.98), 0.2, 1.0);
@@ -687,7 +695,7 @@
     }
 
     playDogPant(srcX, srcY) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 540, 1.25);
       if (vol < 0.06) return;
       const t = this.ctx.currentTime;
@@ -715,7 +723,7 @@
     }
 
     playThunder() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const len = Math.floor(this.ctx.sampleRate * 0.9);
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -736,9 +744,7 @@
     }
 
     playSkill(charId) {
-      if (this.sfxMuted) return;
-      if (!this.ctx) this.unlock();
-      if (!this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
 
       const makeNoiseBurst = (startOffset, dur, freq, q, vol, type = 'bandpass') => {
@@ -990,7 +996,7 @@
     }
 
     playChopTick(progress = 0.5) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -1005,7 +1011,7 @@
     }
 
     playCaneSnap(isRare = false) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.09), this.ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -1038,7 +1044,7 @@
     }
 
     playAlert(srcX = null, srcY = null) {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 680);
       if (vol < 0.05) return;
       const t = this.ctx.currentTime;
@@ -1060,7 +1066,7 @@
     }
 
     playCaught() {
-      if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
+      if (!this._sfxReady()) return;
       const t = this.ctx.currentTime;
       const hit = this.ctx.createOscillator();
       const hg = this.ctx.createGain();

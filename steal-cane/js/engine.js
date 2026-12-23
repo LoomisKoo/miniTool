@@ -134,8 +134,8 @@
       const p = this.player;
       if (!p) return;
       const urgent = force || voiceScene === 'chased' || voiceScene === 'skill' || voiceScene === 'stash' || voiceScene === 'heavy' || voiceScene === 'relief';
-      // 闲聊/砍蔗语音还在播时，不换气泡，避免字和声各说各的
-      if (!urgent && voiceScene && NS.sound.isVoiceBusy(320)) return;
+      // 闲聊被占用时先不换嘴；砍蔗/动作句仍出字，声音由 playCharVoice 自己排队
+      if (!urgent && voiceScene === 'idle' && NS.sound.isVoiceBusy(320)) return;
       const text = Array.isArray(textOrPool) ? pick(textOrPool) : textOrPool;
       this.setBubble(p, text, duration);
       if (voiceScene) {
@@ -701,7 +701,7 @@
       }
       target.pulse = 1.0;
       NS.sound.playStash();
-      this.sayPlayer('stash', NS.CONFIG.CHAR_QUOTES[p.char.id].stash, 2.6, false);
+      this.sayPlayer(NS.sound.hasCharVoice(p.char.id, 'stash') ? 'stash' : 'relief', NS.CONFIG.CHAR_QUOTES[p.char.id].stash, 2.6, false);
       this.spawnChopParticles(target.x, target.y - 12, '#ffe88a', 14);
       this.addFloat(target.x, target.y - 46, `+${deposited}根已落袋 · 速度恢复!`, '#8ef5a8');
       this.ui.onHudUpdate(this.getHudSnapshot());
@@ -1094,7 +1094,7 @@
             this.fullWarnCooldown = 2.4;
             const nh = this.findNearestHideout();
             if (nh) nh.pulse = 1.0;
-            this.sayPlayer('heavy', CONFIG.CHAR_QUOTES[c.id].bagFull, 2.8, false);
+            this.sayPlayer(NS.sound.hasCharVoice(c.id, 'heavy') ? 'heavy' : 'harvest', NS.sound.hasCharVoice(c.id, 'heavy') ? CONFIG.CHAR_QUOTES[c.id].bagFull : CONFIG.CHAR_QUOTES[c.id].harvest, 2.8, false);
             this.addFloat(p.x, p.y - 46, `背满${maxCarry}根! 沿虚线去最近据点卸货`, '#ff9b7a');
           }
         } else {
@@ -1155,9 +1155,9 @@
               if (cnt >= maxCarry) {
                 const nh = this.findNearestHideout();
                 if (nh) nh.pulse = 1.0;
-                this.sayPlayer('heavy', CONFIG.CHAR_QUOTES[c.id].bagFull, 3.0, false);
+                this.sayPlayer(NS.sound.hasCharVoice(c.id, 'heavy') ? 'heavy' : 'harvest', NS.sound.hasCharVoice(c.id, 'heavy') ? CONFIG.CHAR_QUOTES[c.id].bagFull : CONFIG.CHAR_QUOTES[c.id].harvest, 3.0, false);
               } else if (cnt >= stashHintAt) {
-                this.sayPlayer('heavy', CONFIG.CHAR_QUOTES[c.id].heavyLoad, 2.8, false);
+                this.sayPlayer(NS.sound.hasCharVoice(c.id, 'heavy') ? 'heavy' : 'harvest', NS.sound.hasCharVoice(c.id, 'heavy') ? CONFIG.CHAR_QUOTES[c.id].heavyLoad : CONFIG.CHAR_QUOTES[c.id].harvest, 2.8, false);
               } else {
                 this.sayPlayer('harvest', CONFIG.CHAR_QUOTES[c.id].harvest, 2.6, false);
               }
