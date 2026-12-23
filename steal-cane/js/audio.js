@@ -172,7 +172,7 @@
         const gain = this.ctx.createGain();
         gain.gain.value = 0.0001;
         src.buffer = buf;
-        src.connect(gain).connect(this.ctx.destination);
+        src.connect(gain).connect(this._sfxDest());
         src.start(0);
         this._silentKick = true;
       } catch (e) {}
@@ -217,6 +217,40 @@
       }
     }
 
+    _isIOS() {
+      return /iP(hone|ad|od)/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    _sfxDest() {
+      if (this._iosBridgeDest && this._iosBridgeAudio && !this._iosBridgeAudio.paused) {
+        return this._iosBridgeDest;
+      }
+      return this.ctx && this.ctx.destination;
+    }
+
+    _ensureIOSBridge() {
+      if (!this._isIOS() || !this.ctx || typeof this.ctx.createMediaStreamDestination !== 'function') return;
+      if (!this._iosBridgeDest) {
+        try {
+          this._iosBridgeDest = this.ctx.createMediaStreamDestination();
+          const el = new Audio();
+          el.srcObject = this._iosBridgeDest.stream;
+          el.playsInline = true;
+          el.setAttribute('playsinline', '');
+          el.preload = 'auto';
+          this._iosBridgeAudio = el;
+        } catch (e) {
+          this._iosBridgeDest = null;
+          this._iosBridgeAudio = null;
+        }
+      }
+      if (this._iosBridgeAudio && this._iosBridgeAudio.paused) {
+        const p = this._iosBridgeAudio.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+
     unlock() {
       this._setPlaybackSession();
       if (!this.ctx) {
@@ -224,10 +258,12 @@
         if (!AudioCtx) return;
         this.ctx = new AudioCtx();
       }
+      this._ensureIOSBridge();
       this._kickSilentBuffer();
       this._unlockHtmlMedia();
       if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
         this.ctx.resume().then(() => {
+          this._ensureIOSBridge();
           this._kickSilentBuffer();
           this._flushSfxWaiters();
         }).catch(() => {});
@@ -252,7 +288,11 @@
       if (this.sfxMuted) return false;
       this.unlock();
       if (!this.ctx) return false;
-      if (this.ctx.state === 'running') return true;
+      this._ensureIOSBridge();
+      // iOS 上 suspended 时先排程，resume 后会出声；直接 return 会把砍蔗音效丢掉
+      if (this.ctx.state === 'running' || this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        return true;
+      }
       if (typeof replay === 'function') {
         this._sfxResumeWaiters.push(replay);
         if (this._sfxResumeWaiters.length > 8) this._sfxResumeWaiters.shift();
@@ -281,9 +321,9 @@
       if (this.ctx && typeof this.ctx.createStereoPanner === 'function') {
         const panner = this.ctx.createStereoPanner();
         panner.pan.value = pan;
-        node.connect(panner).connect(this.ctx.destination);
+        node.connect(panner).connect(this._sfxDest());
       } else if (this.ctx) {
-        node.connect(this.ctx.destination);
+        node.connect(this._sfxDest());
       }
     }
 
@@ -549,7 +589,7 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.055);
         g.gain.linearRampToValueAtTime(0.11, t + idx * 0.055 + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.055 + 0.2);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t + idx * 0.055);
         osc.stop(t + idx * 0.055 + 0.22);
       });
@@ -567,7 +607,7 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.06);
         g.gain.linearRampToValueAtTime(0.12, t + idx * 0.06 + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.06 + 0.32);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t + idx * 0.06);
         osc.stop(t + idx * 0.06 + 0.35);
       });
@@ -586,7 +626,7 @@
       wg.gain.setValueAtTime(0.001, t);
       wg.gain.linearRampToValueAtTime(0.12, t + 0.04);
       wg.gain.exponentialRampToValueAtTime(0.001, t + 0.29);
-      whoosh.connect(wg).connect(this.ctx.destination);
+      whoosh.connect(wg).connect(this._sfxDest());
       whoosh.start(t);
       whoosh.stop(t + 0.31);
 
@@ -598,7 +638,7 @@
       plop.frequency.exponentialRampToValueAtTime(95, t + 0.39);
       pg.gain.setValueAtTime(0.11, t + 0.30);
       pg.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
-      plop.connect(pg).connect(this.ctx.destination);
+      plop.connect(pg).connect(this._sfxDest());
       plop.start(t + 0.30);
       plop.stop(t + 0.42);
     }
@@ -615,7 +655,7 @@
       pop.frequency.exponentialRampToValueAtTime(920, t + 0.06);
       pg.gain.setValueAtTime(0.12, t);
       pg.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      pop.connect(pg).connect(this.ctx.destination);
+      pop.connect(pg).connect(this._sfxDest());
       pop.start(t);
       pop.stop(t + 0.08);
       // 存入清脆三连音
@@ -626,7 +666,7 @@
         o.frequency.setValueAtTime(f, t + 0.06 + i * 0.055);
         g.gain.setValueAtTime(0.095, t + 0.06 + i * 0.055);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.06 + i * 0.055 + 0.16);
-        o.connect(g).connect(this.ctx.destination);
+        o.connect(g).connect(this._sfxDest());
         o.start(t + 0.06 + i * 0.055);
         o.stop(t + 0.06 + i * 0.055 + 0.18);
       });
@@ -643,7 +683,7 @@
       thud.frequency.exponentialRampToValueAtTime(46, t + 0.24);
       tg.gain.setValueAtTime(0.22, t);
       tg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      thud.connect(tg).connect(this.ctx.destination);
+      thud.connect(tg).connect(this._sfxDest());
       thud.start(t);
       thud.stop(t + 0.30);
     }
@@ -659,7 +699,7 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.075);
         g.gain.linearRampToValueAtTime(0.09, t + idx * 0.075 + 0.012);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.075 + 0.24);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t + idx * 0.075);
         osc.stop(t + idx * 0.075 + 0.26);
       });
@@ -680,7 +720,7 @@
         osc.frequency.exponentialRampToValueAtTime(95, t + 0.045);
         g.gain.setValueAtTime(0.052, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t);
         osc.stop(t + 0.055);
       } else if (style === 'heavy') {
@@ -691,7 +731,7 @@
         osc.frequency.exponentialRampToValueAtTime(52, t + 0.075);
         g.gain.setValueAtTime(0.075, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t);
         osc.stop(t + 0.085);
       } else if (style === 'tiptoe') {
@@ -701,7 +741,7 @@
         osc.frequency.setValueAtTime(520 + Math.random() * 90, t);
         g.gain.setValueAtTime(0.025, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t);
         osc.stop(t + 0.04);
       } else {
@@ -745,7 +785,7 @@
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      src.connect(filt).connect(g).connect(this.ctx.destination);
+      src.connect(filt).connect(g).connect(this._sfxDest());
       src.start(t);
     }
 
@@ -869,7 +909,7 @@
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.18, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      src.connect(filt).connect(g).connect(this.ctx.destination);
+      src.connect(filt).connect(g).connect(this._sfxDest());
       src.start(t);
     }
 
@@ -895,7 +935,7 @@
         g.gain.setValueAtTime(0.001, st);
         g.gain.linearRampToValueAtTime(vol, st + Math.min(0.015, dur * 0.2));
         g.gain.exponentialRampToValueAtTime(0.001, st + dur);
-        src.connect(filt).connect(g).connect(this.ctx.destination);
+        src.connect(filt).connect(g).connect(this._sfxDest());
         src.start(st);
       };
 
@@ -909,7 +949,7 @@
           o.frequency.exponentialRampToValueAtTime(95, t + off + 0.045);
           g.gain.setValueAtTime(0.14, t + off);
           g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.05);
-          o.connect(g).connect(this.ctx.destination);
+          o.connect(g).connect(this._sfxDest());
           o.start(t + off);
           o.stop(t + off + 0.055);
         });
@@ -925,7 +965,7 @@
         tg.gain.setValueAtTime(0.001, t + 0.06);
         tg.gain.linearRampToValueAtTime(0.14, t + 0.14);
         tg.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
-        turbo.connect(filt).connect(tg).connect(this.ctx.destination);
+        turbo.connect(filt).connect(tg).connect(this._sfxDest());
         turbo.start(t + 0.06);
         turbo.stop(t + 0.42);
       } else if (charId === 'dongli') {
@@ -938,7 +978,7 @@
         sg.gain.setValueAtTime(0.001, t);
         sg.gain.linearRampToValueAtTime(0.09, t + 0.012);
         sg.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-        squeak.connect(sg).connect(this.ctx.destination);
+        squeak.connect(sg).connect(this._sfxDest());
         squeak.start(t);
         squeak.stop(t + 0.085);
 
@@ -959,7 +999,7 @@
             g.gain.setValueAtTime(0.001, st);
             g.gain.linearRampToValueAtTime(amp * (hi === 0 ? 1 : 0.45), st + 0.018);
             g.gain.exponentialRampToValueAtTime(0.001, st + 0.25);
-            o.connect(f).connect(g).connect(this.ctx.destination);
+            o.connect(f).connect(g).connect(this._sfxDest());
             o.start(st);
             o.stop(st + 0.27);
           });
@@ -970,7 +1010,7 @@
           sub.frequency.exponentialRampToValueAtTime(48, st + 0.22);
           subG.gain.setValueAtTime(0.18 - idx * 0.04, st);
           subG.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
-          sub.connect(subG).connect(this.ctx.destination);
+          sub.connect(subG).connect(this._sfxDest());
           sub.start(st);
           sub.stop(st + 0.26);
         });
@@ -984,7 +1024,7 @@
         pop.frequency.exponentialRampToValueAtTime(62, t + 0.14);
         pg.gain.setValueAtTime(0.22, t);
         pg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        pop.connect(pg).connect(this.ctx.destination);
+        pop.connect(pg).connect(this._sfxDest());
         pop.start(t);
         pop.stop(t + 0.18);
         makeNoiseBurst(0.03, 0.45, 2600, 1.2, 0.18, 'highpass');
@@ -1000,7 +1040,7 @@
           o.frequency.exponentialRampToValueAtTime(1180 + i * 180, t + off + 0.06);
           g.gain.setValueAtTime(0.09, t + off);
           g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.09);
-          o.connect(g).connect(this.ctx.destination);
+          o.connect(g).connect(this._sfxDest());
           o.start(t + off);
           o.stop(t + off + 0.1);
         });
@@ -1013,7 +1053,7 @@
         boing.frequency.exponentialRampToValueAtTime(520, t + 0.12);
         bg.gain.setValueAtTime(0.15, t);
         bg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        boing.connect(bg).connect(this.ctx.destination);
+        boing.connect(bg).connect(this._sfxDest());
         boing.start(t);
         boing.stop(t + 0.16);
         this.playThrowSausage();
@@ -1027,7 +1067,7 @@
         poof.frequency.exponentialRampToValueAtTime(92, t + 0.12);
         pg.gain.setValueAtTime(0.18, t);
         pg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        poof.connect(pg).connect(this.ctx.destination);
+        poof.connect(pg).connect(this._sfxDest());
         poof.start(t);
         poof.stop(t + 0.15);
         [587.33, 880].forEach((f, idx) => {
@@ -1037,7 +1077,7 @@
           o.frequency.setValueAtTime(f, t + 0.08 + idx * 0.075);
           g.gain.setValueAtTime(0.12, t + 0.08 + idx * 0.075);
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.18 + idx * 0.075);
-          o.connect(g).connect(this.ctx.destination);
+          o.connect(g).connect(this._sfxDest());
           o.start(t + 0.08 + idx * 0.075);
           o.stop(t + 0.20 + idx * 0.075);
         });
@@ -1051,7 +1091,7 @@
           sq.frequency.exponentialRampToValueAtTime(idx === 0 ? 1420 : 1780, t + off + 0.065);
           sg.gain.setValueAtTime(0.12, t + off);
           sg.gain.exponentialRampToValueAtTime(0.001, t + off + 0.07);
-          sq.connect(sg).connect(this.ctx.destination);
+          sq.connect(sg).connect(this._sfxDest());
           sq.start(t + off);
           sq.stop(t + off + 0.075);
         });
@@ -1063,7 +1103,7 @@
         dash.frequency.exponentialRampToValueAtTime(980, t + 0.34);
         dg.gain.setValueAtTime(0.11, t + 0.12);
         dg.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-        dash.connect(dg).connect(this.ctx.destination);
+        dash.connect(dg).connect(this._sfxDest());
         dash.start(t + 0.12);
         dash.stop(t + 0.38);
       } else if (charId === 'zoe') {
@@ -1075,7 +1115,7 @@
         drop.frequency.exponentialRampToValueAtTime(48, t + 0.24);
         dg.gain.setValueAtTime(0.22, t);
         dg.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-        drop.connect(dg).connect(this.ctx.destination);
+        drop.connect(dg).connect(this._sfxDest());
         drop.start(t);
         drop.stop(t + 0.28);
         [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
@@ -1088,7 +1128,7 @@
           filt.frequency.value = 1800;
           g.gain.setValueAtTime(0.09, t + i * 0.065);
           g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.065 + 0.15);
-          o.connect(filt).connect(g).connect(this.ctx.destination);
+          o.connect(filt).connect(g).connect(this._sfxDest());
           o.start(t + i * 0.065);
           o.stop(t + i * 0.065 + 0.17);
         });
@@ -1102,7 +1142,7 @@
         w.frequency.exponentialRampToValueAtTime(1240, t + 0.24);
         wg.gain.setValueAtTime(0.12, t + 0.04);
         wg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        w.connect(wg).connect(this.ctx.destination);
+        w.connect(wg).connect(this._sfxDest());
         w.start(t + 0.04);
         w.stop(t + 0.30);
       } else if (charId === 'claire') {
@@ -1117,7 +1157,7 @@
         fg.gain.setValueAtTime(0.001, t + 0.05);
         fg.gain.linearRampToValueAtTime(0.11, t + 0.08);
         fg.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-        flash.connect(fg).connect(this.ctx.destination);
+        flash.connect(fg).connect(this._sfxDest());
         flash.start(t + 0.05);
         flash.stop(t + 0.34);
       } else {
@@ -1135,7 +1175,7 @@
       osc.frequency.exponentialRampToValueAtTime(110, t + 0.06);
       gain.gain.setValueAtTime(0.075, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      osc.connect(gain).connect(this.ctx.destination);
+      osc.connect(gain).connect(this._sfxDest());
       osc.start(t);
       osc.stop(t + 0.075);
     }
@@ -1156,7 +1196,7 @@
       const ng = this.ctx.createGain();
       ng.gain.setValueAtTime(0.2, t);
       ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      noise.connect(filt).connect(ng).connect(this.ctx.destination);
+      noise.connect(filt).connect(ng).connect(this._sfxDest());
       noise.start(t);
 
       const freqs = isRare ? [523.25, 659.25, 783.99, 1046.5] : [440, 587.33];
@@ -1167,7 +1207,7 @@
         osc.frequency.setValueAtTime(f, t + idx * 0.065);
         g.gain.setValueAtTime(0.085, t + idx * 0.065);
         g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.065 + 0.16);
-        osc.connect(g).connect(this.ctx.destination);
+        osc.connect(g).connect(this._sfxDest());
         osc.start(t + idx * 0.065);
         osc.stop(t + idx * 0.065 + 0.18);
       });
@@ -1205,7 +1245,7 @@
       hit.frequency.exponentialRampToValueAtTime(55, t + 0.35);
       hg.gain.setValueAtTime(0.18, t);
       hg.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-      hit.connect(hg).connect(this.ctx.destination);
+      hit.connect(hg).connect(this._sfxDest());
       hit.start(t);
       hit.stop(t + 0.4);
     }
