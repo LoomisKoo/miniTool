@@ -420,9 +420,10 @@
   const unlockAudio = () => {
     try { sound.unlock(); } catch (_) {}
   };
-  window.addEventListener('pointerdown', unlockAudio, true);
-  window.addEventListener('touchstart', unlockAudio, true);
-  window.addEventListener('keydown', unlockAudio, true);
+  // iOS Safari 只有抬手/点击才算有效手势，按下时解锁经常失败
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, unlockAudio, true);
+  });
 
   charBtn.addEventListener('click', () => {
     if (followBlocked()) return;

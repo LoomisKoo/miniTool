@@ -25,7 +25,12 @@
         t.loop = true;
         t.preload = 'none';
         t.volume = 0;
+        t.playsInline = true;
+        t.setAttribute('playsinline', '');
+        t.setAttribute('webkit-playsinline', '');
       });
+      this._silentKick = false;
+      this._silentHtml = null;
       this.bgmBaseVol = { stealth: 0.13, chase: 0.18 };
       this.bgmCurVol = { stealth: 0, chase: 0 };
       this.listenerX = 600;
@@ -153,14 +158,79 @@
       return next;
     }
 
+    _setPlaybackSession() {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      } catch (e) {}
+    }
+
+    _kickSilentBuffer() {
+      if (!this.ctx) return;
+      try {
+        const buf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 22050);
+        const src = this.ctx.createBufferSource();
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0.0001;
+        src.buffer = buf;
+        src.connect(gain).connect(this.ctx.destination);
+        src.start(0);
+        this._silentKick = true;
+      } catch (e) {}
+    }
+
+    _unlockHtmlMedia() {
+      Object.values(this.bgmTracks).forEach((track) => {
+        try {
+          track.playsInline = true;
+          if (!track.paused) return;
+          const keepPaused = this.bgmMuted || !this.bgmWanted;
+          const prevVol = track.volume;
+          if (keepPaused) track.volume = 0.001;
+          else if (track.volume < 0.01) track.volume = 0.01;
+          const p = track.play();
+          if (p && p.then) {
+            p.then(() => {
+              if (keepPaused) {
+                track.pause();
+                try { track.currentTime = 0; } catch (e) {}
+              }
+              track.volume = keepPaused ? 0 : prevVol;
+            }).catch(() => {
+              track.volume = prevVol;
+            });
+          }
+        } catch (e) {}
+      });
+      if (!this._silentHtml) {
+        try {
+          const silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAA');
+          silent.loop = true;
+          silent.preload = 'auto';
+          silent.playsInline = true;
+          silent.volume = 0.001;
+          this._silentHtml = silent;
+        } catch (e) {}
+      }
+      if (this._silentHtml && this._silentHtml.paused) {
+        const p = this._silentHtml.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+
     unlock() {
+      this._setPlaybackSession();
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         this.ctx = new AudioCtx();
       }
+      this._kickSilentBuffer();
+      this._unlockHtmlMedia();
       if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-        this.ctx.resume().then(() => this._flushSfxWaiters()).catch(() => {});
+        this.ctx.resume().then(() => {
+          this._kickSilentBuffer();
+          this._flushSfxWaiters();
+        }).catch(() => {});
       } else if (this.ctx.state === 'running') {
         this._flushSfxWaiters();
       }
@@ -411,6 +481,7 @@
       if (this.bgmMuted || !this.bgmWanted) return;
       Object.values(this.bgmTracks).forEach((track) => {
         if (track.paused) {
+          if (track.volume < 0.01) track.volume = 0.01;
           const p = track.play();
           if (p && p.catch) p.catch(() => {});
         }
@@ -435,10 +506,12 @@
           this.bgmTracks.chase.volume = clamp(this.bgmCurVol.chase, 0, 1);
         } catch (e) {}
         if (this.bgmTracks.stealth.paused && wantStealth > 0.01) {
+          if (this.bgmTracks.stealth.volume < 0.01) this.bgmTracks.stealth.volume = 0.01;
           const p = this.bgmTracks.stealth.play();
           if (p && p.catch) p.catch(() => {});
         }
         if (this.bgmTracks.chase.paused && wantChase > 0.01) {
+          if (this.bgmTracks.chase.volume < 0.01) this.bgmTracks.chase.volume = 0.01;
           const p = this.bgmTracks.chase.play();
           if (p && p.catch) p.catch(() => {});
         }
