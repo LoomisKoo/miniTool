@@ -566,7 +566,16 @@
     });
     $('shareResultBtn') && $('shareResultBtn').addEventListener('click', function () {
       playTick();
-      prepSharePoster();
+      var url = prepSharePoster();
+      if (document.documentElement.classList.contains('platform-web')) {
+        if (url) {
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = '甘蔗偷偷乐_战绩海报.png';
+          a.click();
+        }
+        return;
+      }
       if (global.XhsAppBind && XhsAppBind.openShare) XhsAppBind.openShare();
     });
     $('xhsShareReplay') && $('xhsShareReplay').addEventListener('click', function () {

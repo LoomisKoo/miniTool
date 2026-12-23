@@ -313,9 +313,12 @@
         bannerToast.classList.remove('show');
         forceReleaseControls();
       } else if (st === 'ended' && result) {
-        renderSharePosterToCanvas(posterCanvas, result, result.bgImg, result.charSheetImg, result.dogSheetImg, result.caughtSpriteImg);
+        try {
+          renderSharePosterToCanvas(posterCanvas, result, result.bgImg, result.charSheetImg, result.dogSheetImg, result.caughtSpriteImg);
+        } catch (e) {}
         if (window.StealCanePlaybook) window.StealCanePlaybook.onEnded(result);
-        if (window.XhsAppBind && typeof window.XhsAppBind.openShare === 'function') {
+        const isWeb = document.documentElement.classList.contains('platform-web');
+        if (!isWeb && window.XhsAppBind && typeof window.XhsAppBind.openShare === 'function') {
           window.XhsAppBind.openShare();
         } else {
           if (resultModal.hidden) resultModal.hidden = false;
