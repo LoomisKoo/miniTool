@@ -172,7 +172,7 @@
         const gain = this.ctx.createGain();
         gain.gain.value = 0.0001;
         src.buffer = buf;
-        src.connect(gain).connect(this._sfxDest());
+        src.connect(gain).connect(this.ctx.destination);
         src.start(0);
         this._silentKick = true;
       } catch (e) {}
@@ -222,33 +222,102 @@
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    _sfxDest() {
-      if (this._iosBridgeDest && this._iosBridgeAudio && !this._iosBridgeAudio.paused) {
-        return this._iosBridgeDest;
+    _encodeWav(samples, sampleRate) {
+      const n = samples.length;
+      const buf = new ArrayBuffer(44 + n * 2);
+      const view = new DataView(buf);
+      const writeStr = (offset, text) => {
+        for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + n * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, n * 2, true);
+      let offset = 44;
+      for (let i = 0; i < n; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
       }
-      return this.ctx && this.ctx.destination;
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     }
 
-    _ensureIOSBridge() {
-      if (!this._isIOS() || !this.ctx || typeof this.ctx.createMediaStreamDestination !== 'function') return;
-      if (!this._iosBridgeDest) {
-        try {
-          this._iosBridgeDest = this.ctx.createMediaStreamDestination();
-          const el = new Audio();
-          el.srcObject = this._iosBridgeDest.stream;
-          el.playsInline = true;
-          el.setAttribute('playsinline', '');
-          el.preload = 'auto';
-          this._iosBridgeAudio = el;
-        } catch (e) {
-          this._iosBridgeDest = null;
-          this._iosBridgeAudio = null;
+    _makeTone(freq, dur, vol, kind = 'sine') {
+      const sampleRate = 22050;
+      const n = Math.max(1, Math.floor(sampleRate * dur));
+      const samples = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = i / sampleRate;
+        const env = Math.exp(-t * (3.2 / dur));
+        let wave = Math.sin(2 * Math.PI * freq * t);
+        if (kind === 'square') wave = wave >= 0 ? 1 : -1;
+        if (kind === 'noise') wave = Math.random() * 2 - 1;
+        samples[i] = wave * vol * env;
+      }
+      return this._encodeWav(samples, sampleRate);
+    }
+
+    _ensureHtmlSfx() {
+      if (this._htmlSfx) return;
+      this._htmlSfx = {
+        chop: this._makeTone(320, 0.08, 0.22, 'square'),
+        snap: this._makeTone(520, 0.12, 0.28, 'noise'),
+        step: this._makeTone(180, 0.06, 0.16, 'sine'),
+        rustle: this._makeTone(1400, 0.08, 0.12, 'noise'),
+        throw: this._makeTone(640, 0.16, 0.22, 'sine'),
+        bark: this._makeTone(420, 0.14, 0.3, 'square'),
+        pickup: this._makeTone(880, 0.12, 0.22, 'sine'),
+        stash: this._makeTone(740, 0.16, 0.22, 'sine'),
+        skill: this._makeTone(980, 0.18, 0.24, 'square'),
+        alert: this._makeTone(760, 0.14, 0.22, 'sine'),
+        caught: this._makeTone(140, 0.28, 0.32, 'square'),
+        thunder: this._makeTone(90, 0.4, 0.28, 'noise'),
+        pant: this._makeTone(260, 0.12, 0.14, 'noise'),
+      };
+      this._htmlSfxPool = {};
+    }
+
+    _playHtmlSfx(name, vol = 1) {
+      this._ensureHtmlSfx();
+      const url = this._htmlSfx[name];
+      if (!url) return false;
+      try {
+        let pool = this._htmlSfxPool[name];
+        if (!pool) {
+          pool = [];
+          this._htmlSfxPool[name] = pool;
         }
-      }
-      if (this._iosBridgeAudio && this._iosBridgeAudio.paused) {
-        const p = this._iosBridgeAudio.play();
+        let audio = pool.find((item) => item.paused || item.ended);
+        if (!audio) {
+          audio = new Audio(url);
+          audio.preload = 'auto';
+          audio.playsInline = true;
+          audio.setAttribute('playsinline', '');
+          pool.push(audio);
+        }
+        audio.volume = clamp(vol, 0.08, 1);
+        try { audio.currentTime = 0; } catch (e) {}
+        const p = audio.play();
         if (p && p.catch) p.catch(() => {});
+        return true;
+      } catch (e) {
+        return false;
       }
+    }
+
+    _iosSfx(name, vol = 1) {
+      if (!this._isIOS() || this.sfxMuted) return false;
+      this.unlock();
+      return this._playHtmlSfx(name, vol);
     }
 
     unlock() {
@@ -258,12 +327,22 @@
         if (!AudioCtx) return;
         this.ctx = new AudioCtx();
       }
-      this._ensureIOSBridge();
+      if (this._isIOS()) {
+        this._ensureHtmlSfx();
+        if (!this._htmlSfxPrimed) {
+          this._htmlSfxPrimed = true;
+          Object.keys(this._htmlSfx).forEach((name) => {
+            this._playHtmlSfx(name, 0.001);
+            (this._htmlSfxPool[name] || []).forEach((audio) => {
+              try { audio.pause(); audio.currentTime = 0; } catch (e) {}
+            });
+          });
+        }
+      }
       this._kickSilentBuffer();
       this._unlockHtmlMedia();
       if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
         this.ctx.resume().then(() => {
-          this._ensureIOSBridge();
           this._kickSilentBuffer();
           this._flushSfxWaiters();
         }).catch(() => {});
@@ -288,11 +367,7 @@
       if (this.sfxMuted) return false;
       this.unlock();
       if (!this.ctx) return false;
-      this._ensureIOSBridge();
-      // iOS 上 suspended 时先排程，resume 后会出声；直接 return 会把砍蔗音效丢掉
-      if (this.ctx.state === 'running' || this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-        return true;
-      }
+      if (this.ctx.state === 'running') return true;
       if (typeof replay === 'function') {
         this._sfxResumeWaiters.push(replay);
         if (this._sfxResumeWaiters.length > 8) this._sfxResumeWaiters.shift();
@@ -321,9 +396,9 @@
       if (this.ctx && typeof this.ctx.createStereoPanner === 'function') {
         const panner = this.ctx.createStereoPanner();
         panner.pan.value = pan;
-        node.connect(panner).connect(this._sfxDest());
+        node.connect(panner).connect(this.ctx.destination);
       } else if (this.ctx) {
-        node.connect(this._sfxDest());
+        node.connect(this.ctx.destination);
       }
     }
 
@@ -579,6 +654,7 @@
     }
 
     playStash() {
+      if (this._iosSfx('stash')) return;
       if (!this._sfxGate(() => this.playStash())) return;
       const t = this.ctx.currentTime;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
@@ -589,7 +665,7 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.055);
         g.gain.linearRampToValueAtTime(0.11, t + idx * 0.055 + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.055 + 0.2);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t + idx * 0.055);
         osc.stop(t + idx * 0.055 + 0.22);
       });
@@ -597,6 +673,7 @@
 
     // 刚刚回本！清脆收银机+星光和弦
     playBreakEven() {
+      if (this._iosSfx('stash')) return;
       if (!this._sfxGate(() => this.playBreakEven())) return;
       const t = this.ctx.currentTime;
       [587.33, 880, 1174.66, 1567.98].forEach((f, idx) => {
@@ -607,7 +684,7 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.06);
         g.gain.linearRampToValueAtTime(0.12, t + idx * 0.06 + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.06 + 0.32);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t + idx * 0.06);
         osc.stop(t + idx * 0.06 + 0.35);
       });
@@ -615,6 +692,7 @@
 
     // 扔火腿肠专属音效：嗖—（滑音抛掷）+ 啪（落地弹跳）
     playThrowSausage() {
+      if (this._iosSfx('throw')) return;
       if (!this._sfxGate(() => this.playThrowSausage())) return;
       const t = this.ctx.currentTime;
       const whoosh = this.ctx.createOscillator();
@@ -626,7 +704,7 @@
       wg.gain.setValueAtTime(0.001, t);
       wg.gain.linearRampToValueAtTime(0.12, t + 0.04);
       wg.gain.exponentialRampToValueAtTime(0.001, t + 0.29);
-      whoosh.connect(wg).connect(this._sfxDest());
+      whoosh.connect(wg).connect(this.ctx.destination);
       whoosh.start(t);
       whoosh.stop(t + 0.31);
 
@@ -638,13 +716,14 @@
       plop.frequency.exponentialRampToValueAtTime(95, t + 0.39);
       pg.gain.setValueAtTime(0.11, t + 0.30);
       pg.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
-      plop.connect(pg).connect(this._sfxDest());
+      plop.connect(pg).connect(this.ctx.destination);
       plop.start(t + 0.30);
       plop.stop(t + 0.42);
     }
 
     // 捡道具泡泡啵一声 + 飞入闪烁音
     playPickupProp() {
+      if (this._iosSfx('pickup')) return;
       if (!this._sfxGate(() => this.playPickupProp())) return;
       const t = this.ctx.currentTime;
       // 泡泡破掉“啵”
@@ -655,7 +734,7 @@
       pop.frequency.exponentialRampToValueAtTime(920, t + 0.06);
       pg.gain.setValueAtTime(0.12, t);
       pg.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      pop.connect(pg).connect(this._sfxDest());
+      pop.connect(pg).connect(this.ctx.destination);
       pop.start(t);
       pop.stop(t + 0.08);
       // 存入清脆三连音
@@ -666,7 +745,7 @@
         o.frequency.setValueAtTime(f, t + 0.06 + i * 0.055);
         g.gain.setValueAtTime(0.095, t + 0.06 + i * 0.055);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.06 + i * 0.055 + 0.16);
-        o.connect(g).connect(this._sfxDest());
+        o.connect(g).connect(this.ctx.destination);
         o.start(t + 0.06 + i * 0.055);
         o.stop(t + 0.06 + i * 0.055 + 0.18);
       });
@@ -674,6 +753,7 @@
 
     // 结算印章砸落重击音效
     playStampSlam() {
+      if (this._iosSfx('caught')) return;
       if (!this._sfxGate(() => this.playStampSlam())) return;
       const t = this.ctx.currentTime;
       const thud = this.ctx.createOscillator();
@@ -683,12 +763,13 @@
       thud.frequency.exponentialRampToValueAtTime(46, t + 0.24);
       tg.gain.setValueAtTime(0.22, t);
       tg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      thud.connect(tg).connect(this._sfxDest());
+      thud.connect(tg).connect(this.ctx.destination);
       thud.start(t);
       thud.stop(t + 0.30);
     }
 
     playSkillReady() {
+      if (this._iosSfx('skill', 0.7)) return;
       if (!this._sfxGate(() => this.playSkillReady())) return;
       const t = this.ctx.currentTime;
       [880, 1318.5].forEach((f, idx) => {
@@ -699,13 +780,14 @@
         g.gain.setValueAtTime(0.001, t + idx * 0.075);
         g.gain.linearRampToValueAtTime(0.09, t + idx * 0.075 + 0.012);
         g.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.075 + 0.24);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t + idx * 0.075);
         osc.stop(t + idx * 0.075 + 0.26);
       });
     }
 
     playFootstep(style = 'slap', inDense = false, inPuddle = false) {
+      if (this._iosSfx(inPuddle || inDense ? 'rustle' : 'step', 0.7)) return;
       if (!this._sfxGate(() => this.playFootstep(style, inDense, inPuddle))) return;
       const t = this.ctx.currentTime;
       if (inPuddle) {
@@ -720,7 +802,7 @@
         osc.frequency.exponentialRampToValueAtTime(95, t + 0.045);
         g.gain.setValueAtTime(0.052, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t);
         osc.stop(t + 0.055);
       } else if (style === 'heavy') {
@@ -731,7 +813,7 @@
         osc.frequency.exponentialRampToValueAtTime(52, t + 0.075);
         g.gain.setValueAtTime(0.075, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t);
         osc.stop(t + 0.085);
       } else if (style === 'tiptoe') {
@@ -741,7 +823,7 @@
         osc.frequency.setValueAtTime(520 + Math.random() * 90, t);
         g.gain.setValueAtTime(0.025, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t);
         osc.stop(t + 0.04);
       } else {
@@ -751,6 +833,11 @@
     }
 
     playBossStep(srcX, srcY) {
+      if (this._isIOS()) {
+        const { vol } = this.calcSpatial(srcX, srcY, 480);
+        if (vol < 0.06) return;
+        if (this._iosSfx('step', Math.max(0.2, vol))) return;
+      }
       if (!this._sfxGate(() => this.playBossStep(srcX, srcY))) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 480);
       if (vol < 0.06) return;
@@ -769,6 +856,7 @@
     }
 
     playRustle(vol = 0.06, centerFreq = 2000) {
+      if (this._iosSfx('rustle', Math.max(0.25, vol * 4))) return;
       if (!this._sfxGate(() => this.playRustle(vol, centerFreq))) return;
       const t = this.ctx.currentTime;
       const len = Math.floor(this.ctx.sampleRate * 0.075);
@@ -785,11 +873,16 @@
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-      src.connect(filt).connect(g).connect(this._sfxDest());
+      src.connect(filt).connect(g).connect(this.ctx.destination);
       src.start(t);
     }
 
     playBark(srcX = null, srcY = null, force = false) {
+      if (this._isIOS()) {
+        const { vol } = this.calcSpatial(srcX, srcY, 1180, 1.05);
+        if (vol < 0.06 && !force) return;
+        if (this._iosSfx('bark', force ? 1 : Math.max(0.35, vol))) return;
+      }
       if (!this._sfxGate(() => this.playBark(srcX, srcY, force))) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 1180, 1.05);
       if (vol < 0.06 && !force) return;
@@ -865,6 +958,7 @@
     }
 
     playDogPant(srcX, srcY) {
+      if (this._iosSfx('pant', 0.6)) return;
       if (!this._sfxGate(() => this.playDogPant(srcX, srcY))) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 540, 1.25);
       if (vol < 0.06) return;
@@ -893,6 +987,7 @@
     }
 
     playThunder() {
+      if (this._iosSfx('thunder')) return;
       if (!this._sfxGate(() => this.playThunder())) return;
       const t = this.ctx.currentTime;
       const len = Math.floor(this.ctx.sampleRate * 0.9);
@@ -909,11 +1004,12 @@
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.18, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      src.connect(filt).connect(g).connect(this._sfxDest());
+      src.connect(filt).connect(g).connect(this.ctx.destination);
       src.start(t);
     }
 
     playSkill(charId) {
+      if (this._iosSfx('skill')) return;
       if (!this._sfxGate(() => this.playSkill(charId))) return;
       const t = this.ctx.currentTime;
 
@@ -935,7 +1031,7 @@
         g.gain.setValueAtTime(0.001, st);
         g.gain.linearRampToValueAtTime(vol, st + Math.min(0.015, dur * 0.2));
         g.gain.exponentialRampToValueAtTime(0.001, st + dur);
-        src.connect(filt).connect(g).connect(this._sfxDest());
+        src.connect(filt).connect(g).connect(this.ctx.destination);
         src.start(st);
       };
 
@@ -949,7 +1045,7 @@
           o.frequency.exponentialRampToValueAtTime(95, t + off + 0.045);
           g.gain.setValueAtTime(0.14, t + off);
           g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.05);
-          o.connect(g).connect(this._sfxDest());
+          o.connect(g).connect(this.ctx.destination);
           o.start(t + off);
           o.stop(t + off + 0.055);
         });
@@ -965,7 +1061,7 @@
         tg.gain.setValueAtTime(0.001, t + 0.06);
         tg.gain.linearRampToValueAtTime(0.14, t + 0.14);
         tg.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
-        turbo.connect(filt).connect(tg).connect(this._sfxDest());
+        turbo.connect(filt).connect(tg).connect(this.ctx.destination);
         turbo.start(t + 0.06);
         turbo.stop(t + 0.42);
       } else if (charId === 'dongli') {
@@ -978,7 +1074,7 @@
         sg.gain.setValueAtTime(0.001, t);
         sg.gain.linearRampToValueAtTime(0.09, t + 0.012);
         sg.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
-        squeak.connect(sg).connect(this._sfxDest());
+        squeak.connect(sg).connect(this.ctx.destination);
         squeak.start(t);
         squeak.stop(t + 0.085);
 
@@ -999,7 +1095,7 @@
             g.gain.setValueAtTime(0.001, st);
             g.gain.linearRampToValueAtTime(amp * (hi === 0 ? 1 : 0.45), st + 0.018);
             g.gain.exponentialRampToValueAtTime(0.001, st + 0.25);
-            o.connect(f).connect(g).connect(this._sfxDest());
+            o.connect(f).connect(g).connect(this.ctx.destination);
             o.start(st);
             o.stop(st + 0.27);
           });
@@ -1010,7 +1106,7 @@
           sub.frequency.exponentialRampToValueAtTime(48, st + 0.22);
           subG.gain.setValueAtTime(0.18 - idx * 0.04, st);
           subG.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
-          sub.connect(subG).connect(this._sfxDest());
+          sub.connect(subG).connect(this.ctx.destination);
           sub.start(st);
           sub.stop(st + 0.26);
         });
@@ -1024,7 +1120,7 @@
         pop.frequency.exponentialRampToValueAtTime(62, t + 0.14);
         pg.gain.setValueAtTime(0.22, t);
         pg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        pop.connect(pg).connect(this._sfxDest());
+        pop.connect(pg).connect(this.ctx.destination);
         pop.start(t);
         pop.stop(t + 0.18);
         makeNoiseBurst(0.03, 0.45, 2600, 1.2, 0.18, 'highpass');
@@ -1040,7 +1136,7 @@
           o.frequency.exponentialRampToValueAtTime(1180 + i * 180, t + off + 0.06);
           g.gain.setValueAtTime(0.09, t + off);
           g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.09);
-          o.connect(g).connect(this._sfxDest());
+          o.connect(g).connect(this.ctx.destination);
           o.start(t + off);
           o.stop(t + off + 0.1);
         });
@@ -1053,7 +1149,7 @@
         boing.frequency.exponentialRampToValueAtTime(520, t + 0.12);
         bg.gain.setValueAtTime(0.15, t);
         bg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        boing.connect(bg).connect(this._sfxDest());
+        boing.connect(bg).connect(this.ctx.destination);
         boing.start(t);
         boing.stop(t + 0.16);
         this.playThrowSausage();
@@ -1067,7 +1163,7 @@
         poof.frequency.exponentialRampToValueAtTime(92, t + 0.12);
         pg.gain.setValueAtTime(0.18, t);
         pg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        poof.connect(pg).connect(this._sfxDest());
+        poof.connect(pg).connect(this.ctx.destination);
         poof.start(t);
         poof.stop(t + 0.15);
         [587.33, 880].forEach((f, idx) => {
@@ -1077,7 +1173,7 @@
           o.frequency.setValueAtTime(f, t + 0.08 + idx * 0.075);
           g.gain.setValueAtTime(0.12, t + 0.08 + idx * 0.075);
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.18 + idx * 0.075);
-          o.connect(g).connect(this._sfxDest());
+          o.connect(g).connect(this.ctx.destination);
           o.start(t + 0.08 + idx * 0.075);
           o.stop(t + 0.20 + idx * 0.075);
         });
@@ -1091,7 +1187,7 @@
           sq.frequency.exponentialRampToValueAtTime(idx === 0 ? 1420 : 1780, t + off + 0.065);
           sg.gain.setValueAtTime(0.12, t + off);
           sg.gain.exponentialRampToValueAtTime(0.001, t + off + 0.07);
-          sq.connect(sg).connect(this._sfxDest());
+          sq.connect(sg).connect(this.ctx.destination);
           sq.start(t + off);
           sq.stop(t + off + 0.075);
         });
@@ -1103,7 +1199,7 @@
         dash.frequency.exponentialRampToValueAtTime(980, t + 0.34);
         dg.gain.setValueAtTime(0.11, t + 0.12);
         dg.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-        dash.connect(dg).connect(this._sfxDest());
+        dash.connect(dg).connect(this.ctx.destination);
         dash.start(t + 0.12);
         dash.stop(t + 0.38);
       } else if (charId === 'zoe') {
@@ -1115,7 +1211,7 @@
         drop.frequency.exponentialRampToValueAtTime(48, t + 0.24);
         dg.gain.setValueAtTime(0.22, t);
         dg.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-        drop.connect(dg).connect(this._sfxDest());
+        drop.connect(dg).connect(this.ctx.destination);
         drop.start(t);
         drop.stop(t + 0.28);
         [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
@@ -1128,7 +1224,7 @@
           filt.frequency.value = 1800;
           g.gain.setValueAtTime(0.09, t + i * 0.065);
           g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.065 + 0.15);
-          o.connect(filt).connect(g).connect(this._sfxDest());
+          o.connect(filt).connect(g).connect(this.ctx.destination);
           o.start(t + i * 0.065);
           o.stop(t + i * 0.065 + 0.17);
         });
@@ -1142,7 +1238,7 @@
         w.frequency.exponentialRampToValueAtTime(1240, t + 0.24);
         wg.gain.setValueAtTime(0.12, t + 0.04);
         wg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        w.connect(wg).connect(this._sfxDest());
+        w.connect(wg).connect(this.ctx.destination);
         w.start(t + 0.04);
         w.stop(t + 0.30);
       } else if (charId === 'claire') {
@@ -1157,7 +1253,7 @@
         fg.gain.setValueAtTime(0.001, t + 0.05);
         fg.gain.linearRampToValueAtTime(0.11, t + 0.08);
         fg.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
-        flash.connect(fg).connect(this._sfxDest());
+        flash.connect(fg).connect(this.ctx.destination);
         flash.start(t + 0.05);
         flash.stop(t + 0.34);
       } else {
@@ -1166,6 +1262,7 @@
     }
 
     playChopTick(progress = 0.5) {
+      if (this._iosSfx('chop', 0.55 + progress * 0.35)) return;
       if (!this._sfxGate(() => this.playChopTick(progress))) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1175,12 +1272,13 @@
       osc.frequency.exponentialRampToValueAtTime(110, t + 0.06);
       gain.gain.setValueAtTime(0.075, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      osc.connect(gain).connect(this._sfxDest());
+      osc.connect(gain).connect(this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.075);
     }
 
     playCaneSnap(isRare = false) {
+      if (this._iosSfx('snap', isRare ? 1 : 0.85)) return;
       if (!this._sfxGate(() => this.playCaneSnap(isRare))) return;
       const t = this.ctx.currentTime;
       const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.09), this.ctx.sampleRate);
@@ -1196,7 +1294,7 @@
       const ng = this.ctx.createGain();
       ng.gain.setValueAtTime(0.2, t);
       ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      noise.connect(filt).connect(ng).connect(this._sfxDest());
+      noise.connect(filt).connect(ng).connect(this.ctx.destination);
       noise.start(t);
 
       const freqs = isRare ? [523.25, 659.25, 783.99, 1046.5] : [440, 587.33];
@@ -1207,13 +1305,14 @@
         osc.frequency.setValueAtTime(f, t + idx * 0.065);
         g.gain.setValueAtTime(0.085, t + idx * 0.065);
         g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.065 + 0.16);
-        osc.connect(g).connect(this._sfxDest());
+        osc.connect(g).connect(this.ctx.destination);
         osc.start(t + idx * 0.065);
         osc.stop(t + idx * 0.065 + 0.18);
       });
     }
 
     playAlert(srcX = null, srcY = null) {
+      if (this._iosSfx('alert')) return;
       if (!this._sfxGate(() => this.playAlert(srcX, srcY))) return;
       const { vol, pan } = this.calcSpatial(srcX, srcY, 680);
       if (vol < 0.05) return;
@@ -1236,6 +1335,7 @@
     }
 
     playCaught() {
+      if (this._iosSfx('caught')) return;
       if (!this._sfxGate(() => this.playCaught())) return;
       const t = this.ctx.currentTime;
       const hit = this.ctx.createOscillator();
@@ -1245,7 +1345,7 @@
       hit.frequency.exponentialRampToValueAtTime(55, t + 0.35);
       hg.gain.setValueAtTime(0.18, t);
       hg.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-      hit.connect(hg).connect(this._sfxDest());
+      hit.connect(hg).connect(this.ctx.destination);
       hit.start(t);
       hit.stop(t + 0.4);
     }

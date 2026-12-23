@@ -677,6 +677,10 @@
 
   function boot() {
     loadLocal();
+    if (document.documentElement.classList.contains('platform-web')) {
+      save.sfxOn = true;
+      save.musicOn = true;
+    }
     applyAudioPrefs();
     refreshUnlocks();
     bindAppLike();
