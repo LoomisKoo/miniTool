@@ -202,11 +202,12 @@
     _resolveCharVoiceKey(charId, scene) {
       const direct = `${charId}_${scene}`;
       if (this._hasVoice(direct)) return direct;
-      // 冻梨姐 / 微辣妹的 heavy/stash 自动映射到 harvest/relief
-      const fallbackMap = { heavy: 'chased', stash: 'relief', escape: 'relief' };
-      const fb = `${charId}_${fallbackMap[scene] || 'harvest'}`;
-      if (this._hasVoice(fb)) return fb;
-      return `${charId}_harvest`;
+      // 没有本场景配音时，只允许语义接近的替补；对不上就不出声，避免背重却播被追。
+      const fallbackMap = { escape: 'relief' };
+      const fbScene = fallbackMap[scene];
+      if (!fbScene) return null;
+      const fb = `${charId}_${fbScene}`;
+      return this._hasVoice(fb) ? fb : null;
     }
 
     _playSingleClip(key, vol, onFinished) {
@@ -262,7 +263,11 @@
 
     playCharVoice(charId, scene, srcX = null, srcY = null, maxDist = 960, force = false, onFinished = null) {
       const key = this._resolveCharVoiceKey(charId, scene);
-      this.playOnChannel('player', key, srcX, srcY, maxDist, force, onFinished);
+      if (!key) {
+        if (onFinished) onFinished();
+        return false;
+      }
+      return this.playOnChannel('player', key, srcX, srcY, maxDist, force, onFinished);
     }
 
     playBossVoice(voicePrefix, action, srcX = null, srcY = null, maxDist = 760, force = false, onFinished = null) {
@@ -279,22 +284,23 @@
     playOnChannel(_chName, key, srcX = null, srcY = null, maxDist = 760, force = false, onFinished = null) {
       if (this.sfxMuted) {
         if (onFinished) onFinished();
-        return;
+        return false;
       }
       if (!this._hasVoice(key)) {
         if (onFinished) onFinished();
-        return;
+        return false;
       }
 
       const now = performance.now();
-      if (!force && this.lastVoiceAt[key] && now - this.lastVoiceAt[key] < 2100) return;
-      if (!force && this.isVoiceBusy(320)) return;
+      if (!force && this.lastVoiceAt[key] && now - this.lastVoiceAt[key] < 2100) return false;
+      if (!force && this.isVoiceBusy(320)) return false;
 
       const { vol } = this.calcSpatial(srcX, srcY, maxDist);
-      if (vol < 0.08 && !force) return;
+      if (vol < 0.08 && !force) return false;
       const finalVol = clamp(force ? 1.0 : Math.max(0.58, vol), 0.28, 1.0);
 
       this._playSingleClip(key, finalVol, onFinished);
+      return true;
     }
 
     playCaughtSequence(charId, bossVoiceKey, onBossStart = null, onAllDone = null) {

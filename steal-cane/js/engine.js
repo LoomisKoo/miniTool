@@ -133,10 +133,13 @@
     sayPlayer(voiceScene, textOrPool, duration = 2.6, force = false) {
       const p = this.player;
       if (!p) return;
+      const urgent = force || voiceScene === 'chased' || voiceScene === 'skill' || voiceScene === 'stash' || voiceScene === 'heavy' || voiceScene === 'relief';
+      // 闲聊/砍蔗语音还在播时，不换气泡，避免字和声各说各的
+      if (!urgent && voiceScene && NS.sound.isVoiceBusy(320)) return;
       const text = Array.isArray(textOrPool) ? pick(textOrPool) : textOrPool;
       this.setBubble(p, text, duration);
       if (voiceScene) {
-        NS.sound.playCharVoice(p.char.id, voiceScene, p.x, p.y, 960, force);
+        NS.sound.playCharVoice(p.char.id, voiceScene, p.x, p.y, 960, urgent);
       }
     }
 
@@ -658,7 +661,7 @@
         timer: 8.5,
         durationBonus: 5.0,
       });
-      this.sayPlayer('skill', CONFIG.CHAR_QUOTES[this.player.char.id].throwSausage, 2.4, false);
+      this.sayPlayer(null, CONFIG.CHAR_QUOTES[this.player.char.id].throwSausage, 2.4, false);
       this.addFloat(this.player.x, this.player.y - 44, '嗖— 扔出烤肠!', '#ff9b85');
       if (this.ui.onSausageThrown) this.ui.onSausageThrown();
       this.ui.onHudUpdate(this.getHudSnapshot());
@@ -1073,7 +1076,7 @@
       if (p.inDenseBed && !p.wasInDense) {
         NS.sound.playRustle(0.09, 1900);
         if (Math.random() < 0.45 && p.bubble.timer <= 0) {
-          this.sayPlayer('relief', CONFIG.CHAR_QUOTES[c.id].enterDense, 2.2, false);
+          this.sayPlayer(null, CONFIG.CHAR_QUOTES[c.id].enterDense, 2.2, false);
         }
       }
       p.wasInDense = p.inDenseBed;
@@ -1145,7 +1148,7 @@
               this.brokeEven = true;
               NS.sound.playBreakEven();
               this.addFloat(p.x, p.y - 68, '门票已回本！后面全血赚！', '#ffe07d');
-              this.sayPlayer('harvest', CONFIG.CHAR_QUOTES[c.id].breakEven, 3.0, false);
+              this.sayPlayer(null, CONFIG.CHAR_QUOTES[c.id].breakEven, 3.0, true);
               this.ui.onBanner(`🎉 恭喜回本！往后每砍一根都是纯赚！`);
             } else {
               const cnt = p.carried.length;
@@ -1441,7 +1444,7 @@
         this.player.spotMeter += dt;
         if (this.player.spotMeter > CONFIG.PLAYER.SPOT_LIMIT * 0.35 && !this.player.spotWarned) {
           this.player.spotWarned = true;
-          this.sayPlayer('chased', CONFIG.CHAR_QUOTES[this.player.char.id].almostSpotted, 2.2, false);
+          this.sayPlayer(null, CONFIG.CHAR_QUOTES[this.player.char.id].almostSpotted, 2.2, true);
         }
         if (this.player.spotMeter >= CONFIG.PLAYER.SPOT_LIMIT) {
           this.triggerClimax(false, 'boss', spotterBoss ? spotterBoss.bossId : this.bosses[0].bossId);
