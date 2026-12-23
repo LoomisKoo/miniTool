@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+  data-xhs-more-n="16"
+  data-xhs-shell="old"
+  data-xhs-title=""
+  data-xhs-id="steal-cane"
+  data-xhs-howto="选择4大付费入场模式（¥38 / ¥68 / ¥98 / ¥168），先交门票再连夜潜入甘蔗林，被捉住前偷到的所有甘蔗全归你！&#10;滑动屏幕躲避老板强光手电与土狗虚线嗅觉圈，靠近甘蔗按住【砍甘蔗】即可收割。&#10;10位中外选手各有方言台词、背负上限与专属绝活；背重或背满时虚线会连接最近的外围藏蔗据点，靠近即可卸货减负。&#10;地面发光泡泡是可拾取道具；扔出火腿肠可诱惑土狗原地啃5秒。只有被老板或土狗抓到才会结算，按已偷总市价减门票费算净盈亏。"
+  data-xhs-share-friend="btnShareFriendAct"
+  data-xhs-share-note="btnShareNote"
+  data-xhs-share-comment="btnShareComment"
+  data-xhs-share-save="btnSavePoster"
+  data-xhs-share-prep="xhsPrepShare"
+  data-xhs-sound-get="xhsGetSound"
+  data-xhs-sound-set="xhsSetSound"
+  data-xhs-music-get="xhsGetMusic"
+  data-xhs-music-set="xhsSetMusic"
+  data-xhs-restart="xhsRestartGame"
+  data-xhs-reward-fn="xhsOpenReward"
+  data-xhs-reward-l1="play">
+<head>
+<script>
+(function () {
+  if (window.xhs && window.xhs.miniTool) return;
+  var q = new URLSearchParams(location.search);
+  var changed = false;
+  if (q.get("platform") !== "web") { q.set("platform", "web"); changed = true; }
+  if (q.get("gate") !== "progress") { q.set("gate", "progress"); changed = true; }
+  if (changed) location.replace(location.pathname + "?" + q.toString());
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#151c36" />
+  <title>甘蔗偷偷乐</title>
+  <link rel="icon" href="./assets/icon.png" />
+  <link rel="stylesheet" href="./src/xhs-skins.css" />
+  <link rel="stylesheet" href="./src/xhs-chrome.css" />
+  <link rel="stylesheet" href="./src/xhs-app-surface.css" />
+  <link rel="stylesheet" href="./style.css?v=29" />
+<style>
+html.platform-web #xhsChrome,
+html.platform-web #xhsSettingsSheet,
+html.platform-web #xhsShareDialog,
+html.platform-web #rankBtn,
+html.platform-web #xhsEngageGateMask,
+html.platform-web #xhsEngageGateToast{display:none!important}
+html.platform-web body.has-xhs-chrome{padding-top:0!important}
+</style>
+</head>
+<body data-skin="sticker" style="--skin-bg:#151c36;--skin-surface:#273464;--skin-ink:#fff9ec;--skin-accent:#ffcf5c;--skin-accent-2:#5ef2a8;--skin-border:#ffcf5c;--xhs-skin-accent:#ffcf5c;--xhs-skin-accent-ink:#241c38;--xhs-chrome-btn-bg:#273464;--xhs-chrome-btn-fg:#fff9ec;--xhs-chrome-btn-border:2.5px solid #ffcf5c;--xhs-chrome-icon-bg:#273464;--xhs-chrome-icon-border:2.5px solid #ffcf5c;">
+  <div class="app-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-top-left">
+      <div class="hud-plaque">
+        <button id="charBtn" class="char-trigger" aria-label="切换角色">
+          <img id="hudCharAvatar" src="./assets/avatar_aqiang.webp" alt="角色" />
+          <span id="hudCharName" class="char-name-badge">靓仔添</span>
+        </button>
+        <div class="hud-stats-bar">
+          <div class="stat-chip">
+            <span class="stat-tag">背负</span>
+            <span id="hudCarry" class="stat-val jade">0/8</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-chip">
+            <span class="stat-tag">市价</span>
+            <span id="hudValue" class="stat-val gold">¥0</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-chip">
+            <span class="stat-tag">净盈亏</span>
+            <span id="hudProfit" class="stat-val loss">-¥38</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase-row">
+        <button id="stageBtn" class="stage-trigger">38元 体验场 ▾</button>
+      </div>
+      <div id="gateBubble" class="gate-bubble" hidden></div>
+    </div>
+    <button id="rankBtn" class="rank-trigger" type="button">排行榜</button>
+
+    <button type="button" id="eggMoon" class="egg-hot egg-moon" aria-label="点一点月亮"></button>
+    <button type="button" id="eggFirefly" class="egg-hot egg-firefly" aria-label="点一点萤火"></button>
+    <div id="eggBubble" class="egg-bubble" hidden></div>
+
+    <div id="bannerToast" class="banner-toast"></div>
+    <div id="buffBar" class="buff-bar"></div>
+    <div id="flyLayer" class="fly-layer" aria-hidden="true"></div>
+
+    <div id="joystickZone" class="joystick-zone" aria-label="方向摇杆">
+      <div id="joyKnob" class="joy-knob"></div>
+    </div>
+
+    <div class="action-pad">
+      <button id="sausageBtn" class="sausage-btn" aria-label="扔火腿肠诱惑大黄5秒">
+        <span id="sausageLabel" class="sausage-count">诱狗5s ×1</span>
+      </button>
+
+      <div class="main-actions">
+        <button id="skillBtn" class="skill-btn" aria-label="释放角色专属技能">
+          <span id="skillIconWrap" class="skill-icon-wrap" aria-hidden="true"></span>
+          <span id="skillSubLabel" class="skill-sub">暴走3.5s</span>
+          <div id="skillCdMask" class="skill-cd-mask">12s</div>
+        </button>
+
+        <button id="chopBtn" class="chop-btn" aria-label="按住砍甘蔗">
+          <span id="chopLabel" class="chop-label-pill">砍甘蔗</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="charModal" class="modal-backdrop">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h3>选择今晚的偷蔗选手</h3>
+          <button id="closeCharBtn" class="close-x" aria-label="关闭">×</button>
+        </div>
+        <div id="charGrid" class="char-grid"></div>
+      </div>
+    </div>
+
+    <div id="stageModal" class="modal-backdrop">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h3>选择付费入场模式</h3>
+          <button id="closeStageBtn" class="close-x" aria-label="关闭">×</button>
+        </div>
+        <div class="sheet-sub">先交门票入场 · 被捉住前偷到的甘蔗全归你</div>
+        <div id="stageList" class="stage-list"></div>
+      </div>
+    </div>
+
+    <div id="resultModal" class="modal-backdrop">
+      <div class="poster-frame">
+        <canvas id="posterCanvas" width="720" height="960"></canvas>
+      </div>
+      <div class="modal-actions">
+        <button id="shareResultBtn" class="btn-secondary">晒一晒</button>
+        <button id="replayBtn" class="btn-primary">再交门票战一把</button>
+      </div>
+      <div id="modalTip" class="modal-tip">战绩海报已合成 · 点晒一晒发给朋友</div>
+    </div>
+
+    <div id="rankScreen" class="rank-screen" hidden>
+      <div class="rank-head">
+        <button type="button" id="rankBackBtn" class="rank-back">返回蔗林</button>
+        <strong>蔗林夜榜</strong>
+        <button type="button" id="btnRankShare" class="rank-share-btn">晒排名</button>
+      </div>
+      <div class="period-row" id="periodRow">
+        <button type="button" class="period-btn active" data-period="day">日榜</button>
+        <button type="button" class="period-btn" data-period="week">周榜</button>
+        <button type="button" class="period-btn" data-period="all">总榜</button>
+      </div>
+      <div class="rank-mine" id="rankMine">我的本局市价 —</div>
+      <div class="rank-list" id="rankList"></div>
+      <p class="rank-empty" id="rankEmpty" hidden>今晚还没人上榜，先偷一把占坑</p>
+    </div>
+
+    <div id="gateDialog" class="xhs-app-dialog" hidden>
+      <button type="button" class="xhs-app-mask" id="gateMask" aria-label="关闭"></button>
+      <div class="xhs-app-panel" role="dialog" aria-modal="true">
+        <div class="xhs-app-head">
+          <strong id="gateTitle">解锁选手</strong>
+          <button type="button" class="xhs-dlg-close" id="gateClose" aria-label="关闭">×</button>
+        </div>
+        <p class="gate-body" id="gateBody"></p>
+        <button type="button" class="xhs-share-main" id="gateOk">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="xhsSettingsSheet" class="xhs-app-dialog" hidden>
+    <button type="button" class="xhs-app-mask" id="xhsSettingsMask" aria-label="关闭"></button>
+    <div class="xhs-app-panel" role="dialog" aria-modal="true" aria-labelledby="xhsSettingsTitle">
+      <div class="xhs-app-head">
+        <strong id="xhsSettingsTitle">设置</strong>
+        <button type="button" class="xhs-dlg-close" id="xhsSettingsClose" aria-label="关闭">×</button>
+      </div>
+      <div class="xhs-howto-block">
+        <div class="xhs-howto-label">玩法</div>
+        <div id="xhsHowToBody"></div>
+      </div>
+      <div class="xhs-app-group">
+        <label class="xhs-app-toggle" id="xhsMusicRow"><span>音乐</span><input type="checkbox" id="xhsChkMusic" /></label>
+        <label class="xhs-app-toggle" id="xhsSoundRow"><span>音效</span><input type="checkbox" id="xhsChkSound" /></label>
+      </div>
+      <p class="xhs-app-credit" id="xhsSettingsCredit" hidden></p>
+    </div>
+  </div>
+
+  <div id="xhsShareDialog" class="xhs-app-dialog xhs-app-share" hidden>
+    <button type="button" class="xhs-app-mask" id="xhsShareMask" aria-label="关闭"></button>
+    <div class="xhs-app-panel" role="dialog" aria-modal="true">
+      <div class="xhs-share-head">
+        <strong class="xhs-share-title" id="xhsShareTitle">今晚战绩</strong>
+        <button type="button" class="xhs-dlg-close" id="xhsShareCancel" aria-label="关闭">×</button>
+      </div>
+      <div class="xhs-share-poster">
+        <img id="xhsSharePosterImg" alt="偷蔗战绩海报" hidden />
+        <span class="xhs-share-poster-ph" id="xhsSharePosterPh">正在生成战绩海报…</span>
+      </div>
+      <p class="xhs-share-caption" id="xhsShareLead">今晚甘蔗林见，被捉前偷到全归你</p>
+      <div class="xhs-share-actions-row">
+        <button type="button" class="xhs-share-main xhs-share-replay" id="xhsShareReplay">再来一把</button>
+        <button type="button" class="xhs-share-main xhs-share-friend" id="xhsShareFriend">发送给朋友</button>
+      </div>
+      <div class="xhs-share-sec">
+        <button type="button" class="xhs-share-chip" id="xhsShareNote">分享笔记</button>
+        <button type="button" class="xhs-share-chip" id="xhsShareComment">分享评论</button>
+        <button type="button" class="xhs-share-chip" id="xhsShareSave">保存图片</button>
+        <button type="button" class="xhs-share-chip" id="xhsShareReward">赞赏</button>
+      </div>
+    </div>
+  </div>
+
+  <div hidden aria-hidden="true">
+    <button type="button" id="btnShareFriendAct"></button>
+    <button type="button" id="btnShareNote"></button>
+    <button type="button" id="btnShareComment"></button>
+    <button type="button" id="btnSavePoster"></button>
+  </div>
+
+  <script src="./src/capability.js"></script>
+  <script src="./src/xhs-cloud-save.js"></script>
+  <script src="./src/xhs-progress-gate.js"></script>
+  <script src="./xhs-engage-gate.js"></script>
+  <script src="./xhs-engage-comments.js"></script>
+  <script src="./src/xhs-chrome.js"></script>
+  <script src="./src/rank-share.js"></script>
+  <script src="./src/xhs-rank-jump.js"></script>
+  <script src="./js/config.js?v=25"></script>
+  <script src="./js/audio.js?v=25"></script>
+  <script src="./js/poster.js?v=24"></script>
+  <script src="./js/engine.js?v=27"></script>
+  <script src="./js/main.js?v=29"></script>
+  <script src="./js/playbook.js?v=6"></script>
+  <script src="./src/xhs-reward-session.js"></script>
+  <script src="./src/xhs-app-bind.js"></script>
+<script src="../web-bridge.js"></script>
+</body>
+</html>
